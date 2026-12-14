@@ -45,6 +45,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Added a 10 MiB file size guard before reading egg files to prevent OOM/DoS on huge workspace files.
 - Resolved all production `npm audit` vulnerabilities (0 production advisories; fixed critical `cross-spawn` & `shell-quote`, high `js-yaml` & `brace-expansion`, and Windows `esbuild` advisories).
 
+### Removed
+- Removed sample egg files (`samples/`) and sample buttons from the Web UI.
+
 ## [0.0.1] - 2026-01-01
 
 ### Added
