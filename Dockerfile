@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 
-# ── Stage 1: Node.js 26 build & unit-test stage ──────────────────────────────
+# ── Stage 1: Node.js 26 build & unit-test stage (identical to Cloudflare Pages build) ──
 FROM node:26-slim AS test
 
 WORKDIR /app
@@ -10,21 +10,15 @@ RUN npm ci
 
 COPY tsconfig.json eslint.config.mjs esbuild.js ./
 COPY src ./src
+COPY web ./web
 
-RUN npm run package && npm run test:unit && ./node_modules/.bin/esbuild src/web-server.ts --bundle --platform=node --format=cjs --minify --outfile=dist/web-server.js
+RUN npm run package && npm run test:unit && npm run build:web
 
 CMD ["npm", "run", "test:unit"]
 
-# ── Stage 2: Lightweight Node.js 26 Standalone Web UI ────────────────────────
-FROM node:26-slim AS web
+# ── Stage 2: Static Web Server serving the exact Cloudflare Pages `web/dist` bundle ────
+FROM nginx:alpine AS web
 
-WORKDIR /app
-ENV NODE_ENV=production
-ENV PORT=8080
+COPY --from=test /app/web/dist /usr/share/nginx/html
 
-COPY --from=test /app/dist/web-server.js ./web-server.js
-
-USER node
-EXPOSE 8080
-
-CMD ["node", "web-server.js"]
+EXPOSE 80

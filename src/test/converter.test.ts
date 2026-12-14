@@ -7,6 +7,8 @@ import {
   upgradeYamlToV3,
   convertYamlToPterodactyl,
   convertJsonToPterodactyl,
+  detectEggFormat,
+  convertEgg,
 } from '../converter';
 
 const SAMPLE_PTDL_V2_JSON = JSON.stringify({
@@ -331,5 +333,27 @@ config:
     assert.strictEqual(Object.prototype.hasOwnProperty.call(parsed, 'constructor'), false);
     assert.strictEqual((parsed.meta as Record<string, unknown>).version, 'PLCN_v3');
     assert.deepStrictEqual(parsed.startup_commands, { Default: './start.sh' });
+  });
+
+  test('detectEggFormat and convertEgg auto-detect source & support Ptero v1 vs v2', () => {
+    const detectedPelican = detectEggFormat(SAMPLE_PLCN_V3_YAML);
+    assert.strictEqual(detectedPelican.syntax, 'yaml');
+    assert.strictEqual(detectedPelican.version, 'PLCN_v3');
+    assert.strictEqual(detectedPelican.recommendedTarget, 'ptero-v2');
+    assert.strictEqual(detectedPelican.variablesCount, 2);
+
+    const autoPteroV2 = convertEgg(SAMPLE_PLCN_V3_YAML);
+    assert.strictEqual(autoPteroV2.target, 'ptero-v2');
+    const parsedV2 = JSON.parse(autoPteroV2.result) as Record<string, unknown>;
+    assert.deepStrictEqual(parsedV2.tags, ['minecraft', 'java']);
+
+    const pteroV1 = convertEgg(SAMPLE_PLCN_V3_YAML, 'ptero-v1');
+    const parsedV1 = JSON.parse(pteroV1.result) as Record<string, unknown>;
+    assert.strictEqual('tags' in parsedV1, false);
+
+    const detectedPtero = detectEggFormat(SAMPLE_PTDL_V2_JSON);
+    assert.strictEqual(detectedPtero.syntax, 'json');
+    assert.strictEqual(detectedPtero.version, 'PTDL_v2');
+    assert.strictEqual(detectedPtero.recommendedTarget, 'pelican-v3');
   });
 });

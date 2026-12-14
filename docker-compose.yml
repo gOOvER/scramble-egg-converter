@@ -1,15 +1,15 @@
 services:
-  # Standalone Web UI for Scramble Egg Converter (Pelican PLCN_v3 & Pterodactyl v1/v2)
+  # Serves the exact Cloudflare Pages static build (eggscramble.dev) locally on http://localhost:8080
   web:
     build:
       context: .
       target: web
     container_name: pelican-egg-converter-test
     ports:
-      - "127.0.0.1:8080:8080"
+      - "127.0.0.1:8080:80"
     restart: unless-stopped
 
-  # Automated build, typecheck, lint & unit tests on Node.js 26
+  # Isolated Node.js 26 build, typecheck, lint, unit-test & static site build
   test:
     build:
       context: .

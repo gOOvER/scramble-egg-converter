@@ -2,6 +2,12 @@
   "name": "scramble-egg-converter",
   "displayName": "Scramble Egg Converter",
   "publisher": "goover",
+  "license": "AGPL-3.0",
+  "homepage": "https://eggscramble.dev",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/gOOvER/scramble-egg-converter.git"
+  },
   "description": "Convert Pelican (PLCN_v1/v2/v3) and Pterodactyl v1/v2 (PTDL_v1/v2) egg files between YAML and JSON formats",
   "version": "0.1.0",
   "engines": {
@@ -109,6 +115,7 @@
     "watch:esbuild": "node esbuild.js --watch",
     "watch:tsc": "tsc --noEmit --watch --project tsconfig.json",
     "package": "npm run check-types && npm run lint && node esbuild.js --production",
+    "build:web": "node web/build.mjs",
     "compile-tests": "node ./node_modules/typescript/bin/tsc -p . --outDir out",
     "watch-tests": "tsc -p . -w --outDir out",
     "pretest": "npm run compile-tests && npm run compile && npm run lint",

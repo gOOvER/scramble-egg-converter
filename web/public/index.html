@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EggScramble — Pelican PLCN_v3 &amp; Pterodactyl v1/v2 Egg Converter</title>
+  <meta name="description" content="Instant, 100% client-side Egg converter for Pelican Panel (PLCN_v1/v2/v3) and Pterodactyl Panel v1 &amp; v2 (PTDL_v1/v2). Auto-detects format, upgrades config paths, and validates compatibility." />
+  <link rel="canonical" href="https://eggscramble.dev/" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta property="og:title" content="EggScramble — Pelican &amp; Pterodactyl Egg Converter" />
+  <meta property="og:description" content="Convert Pelican (PLCN_v3) and Pterodactyl v1/v2 (PTDL_v2) Eggs instantly in your browser." />
+  <meta property="og:url" content="https://eggscramble.dev/" />
+  <meta property="og:type" content="website" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <img src="/favicon.svg" alt="EggScramble Logo" />
+        <div class="brand-title">
+          <strong>EggScramble <span class="brand-domain">eggscramble.dev</span></strong>
+          <span class="brand-sub">Pelican (PLCN_v1/v2/v3) &amp; Pterodactyl v1/v2 (PTDL_v2) Converter</span>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <span class="privacy-pill">100% Client-Side · Zero Uploads</span>
+        <button id="btnSamplePtero" class="btn btn-ghost" type="button">Sample: Pterodactyl v2</button>
+        <button id="btnSamplePelican" class="btn btn-ghost" type="button">Sample: Pelican v3</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="controls" aria-label="Conversion controls">
+      <div class="control-group">
+        <label class="file-trigger" for="fileInput">Open Egg File(s)</label>
+        <input id="fileInput" type="file" accept=".json,.yaml,.yml" multiple />
+        <button id="btnClear" class="btn btn-ghost" type="button">Clear</button>
+      </div>
+
+      <div class="control-group">
+        <div class="segmented" role="radiogroup" aria-label="Target format">
+          <button class="seg-btn active" data-target="pelican-v3" type="button">Pelican PLCN_v3 (.yaml)</button>
+          <button class="seg-btn" data-target="ptero-v2" type="button">Pterodactyl v2 (.json)</button>
+          <button class="seg-btn" data-target="ptero-v1" type="button">Pterodactyl v1 (.json)</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <button id="btnCopy" class="btn" type="button" disabled>Copy Output</button>
+        <button id="btnDownload" class="btn btn-primary" type="button" disabled>Download</button>
+        <button id="btnDownloadAll" class="btn" type="button" style="display:none;">Download All</button>
+      </div>
+    </section>
+
+    <div id="fileTabs" class="file-tabs" aria-label="Loaded files"></div>
+
+    <section id="inspector" class="inspector" aria-live="polite">
+      <div class="inspector-top">
+        <div class="flow-badges">
+          <span class="pill pill-source" id="badgeSource">Detected: —</span>
+          <span>→</span>
+          <span class="pill pill-pelican" id="badgeTarget">Target: —</span>
+        </div>
+        <div class="meta-stats" id="metaStats"></div>
+      </div>
+      <div id="warnBox" class="alert alert-warn"></div>
+    </section>
+
+    <div id="errorBox" class="alert alert-error" role="alert"></div>
+
+    <section class="workspace">
+      <div id="inputPane" class="pane">
+        <div class="pane-header">
+          <div class="pane-title">
+            <span>Input</span>
+            <span style="color:var(--text-muted);font-weight:400;">Paste or Drop .json / .yaml / .yml</span>
+          </div>
+          <span id="inputFileName" class="pane-filename">egg.json</span>
+        </div>
+        <div class="editor-wrap">
+          <div id="inputGutter" class="gutter" aria-hidden="true">1</div>
+          <textarea id="inputText" class="code" spellcheck="false" placeholder="Drop a Pelican or Pterodactyl egg file here, or paste JSON / YAML — format is detected &amp; converted automatically..."></textarea>
+        </div>
+      </div>
+
+      <div class="pane">
+        <div class="pane-header">
+          <div class="pane-title">
+            <span>Converted Output</span>
+          </div>
+          <span id="outputFileName" class="pane-filename">—</span>
+        </div>
+        <div class="editor-wrap">
+          <div id="outputGutter" class="gutter" aria-hidden="true">1</div>
+          <textarea id="outputText" class="code" spellcheck="false" readonly placeholder="Converted egg appears here instantly..."></textarea>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+      <div>
+        <strong>eggscramble.dev</strong> · Maintained by <a href="https://github.com/gOOvER" target="_blank" rel="noopener noreferrer">gOOvER</a> ·
+        Modified fork of <a href="https://github.com/redthirten/scramble-egg-converter" target="_blank" rel="noopener noreferrer">redthirten/scramble-egg-converter</a>
+      </div>
+      <div class="footer-links">
+        <a href="https://github.com/gOOvER/scramble-egg-converter" target="_blank" rel="noopener noreferrer">Source Code (AGPL-3.0)</a>
+        <a href="https://github.com/gOOvER/scramble-egg-converter/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">License</a>
+        <a href="https://donate.goover.dev" target="_blank" rel="noopener noreferrer">Support</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="/app.js"></script>
+</body>
+</html>

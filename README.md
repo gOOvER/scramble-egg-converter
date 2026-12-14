@@ -1,6 +1,17 @@
-# 🍳 Scramble Egg Converter
+# 🍳 EggScramble (`eggscramble.dev`)
 
-A VS Code extension for converting [Pelican Panel](https://pelican.dev) (`PLCN_v1` / `PLCN_v2` / `PLCN_v3`) and [Pterodactyl Panel](https://pterodactyl.io) v1 & v2 (`PTDL_v1` / `PTDL_v2`) Egg files between YAML and JSON formats.
+A VS Code extension and 100% client-side Cloudflare Pages Web App ([eggscramble.dev](https://eggscramble.dev)) for converting [Pelican Panel](https://pelican.dev) (`PLCN_v1` / `PLCN_v2` / `PLCN_v3`) and [Pterodactyl Panel](https://pterodactyl.io) v1 & v2 (`PTDL_v1` / `PTDL_v2`) Egg files between YAML and JSON formats.
+
+> **Attribution & License (`AGPL-3.0`):** Modified fork of [redthirten/scramble-egg-converter](https://github.com/redthirten/scramble-egg-converter), maintained by [gOOvER](https://github.com/gOOvER) at [github.com/gOOvER/scramble-egg-converter](https://github.com/gOOvER/scramble-egg-converter). Licensed under the **GNU Affero General Public License v3.0** ([LICENSE](LICENSE)).
+
+### Cloudflare Pages Deployment (`eggscramble.dev`)
+
+The Web UI runs **100% client-side in the browser** (zero server uploads) and is ready for Cloudflare Pages out of the box:
+
+- **Build command:** `npm run build:web`
+- **Build output directory:** `web/dist`
+- **Security headers:** Included via `web/public/_headers` → `web/dist/_headers`
+- **Node.js version:** `26` (`NODE_VERSION=26`)
 
 ## Features
 

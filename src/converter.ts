@@ -446,7 +446,38 @@ function stringifyPteroConfigBlock(
   return JSON.stringify(parsed, null, 4);
 }
 
-function applyPterodactylTransform(input: Record<string, unknown>): string {
+export type EggTarget = 'pelican-v3' | 'ptero-v2' | 'ptero-v1';
+
+export interface PterodactylOptions {
+  /** 'v2' includes Pterodactyl v2 native `tags`; 'v1' omits `tags` for strict legacy v1 exports. */
+  pteroVersion?: 'v2' | 'v1';
+}
+
+export interface DetectedEggInfo {
+  syntax: 'json' | 'yaml';
+  version: string;
+  recommendedTarget: EggTarget;
+  name: string;
+  author: string;
+  dockerImagesCount: number;
+  variablesCount: number;
+  tags: string[];
+  startupCommandsCount: number;
+  warnings: string[];
+}
+
+export interface ConvertResult {
+  result: string;
+  target: EggTarget;
+  detected: DetectedEggInfo;
+  warnings: string[];
+}
+
+function applyPterodactylTransform(
+  input: Record<string, unknown>,
+  options: PterodactylOptions = {}
+): string {
+  const pteroVersion = options.pteroVersion ?? 'v2';
   const ptero = sanitizeAndNormalize(input) as Record<string, unknown>;
 
   // Standard Pterodactyl comment (identical in v1 and v2 ExportEgg.php)
@@ -485,10 +516,14 @@ function applyPterodactylTransform(input: Record<string, unknown>): string {
   delete ptero.images;
 
   // Pterodactyl v2 (release/v2.0.0) natively supports `tags` (list<string>|null),
-  // while Pterodactyl v1 safely ignores unknown top-level keys.
-  const normalizedTags = normalizePteroTags(ptero.tags);
-  if (normalizedTags !== null) {
-    ptero.tags = normalizedTags;
+  // while Pterodactyl v1 omits `tags`.
+  if (pteroVersion === 'v2') {
+    const normalizedTags = normalizePteroTags(ptero.tags);
+    if (normalizedTags !== null) {
+      ptero.tags = normalizedTags;
+    } else {
+      delete ptero.tags;
+    }
   } else {
     delete ptero.tags;
   }
@@ -590,25 +625,138 @@ function applyPterodactylTransform(input: Record<string, unknown>): string {
 /**
  * Converts a Pelican YAML egg (PLCN_v2 or PLCN_v3) to Pterodactyl JSON (PTDL_v2, compatible with Pterodactyl v1 & v2).
  */
-export function convertYamlToPterodactyl(yamlText: string): string {
+export function convertYamlToPterodactyl(
+  yamlText: string,
+  options: PterodactylOptions = {}
+): string {
   const data = parseYamlSafe(yamlText);
 
   if (!isPelicanEgg(data)) {
     throw new Error('Not a valid Pelican egg file (missing name, author, or startup/scripts).');
   }
 
-  return applyPterodactylTransform(data);
+  return applyPterodactylTransform(data, options);
 }
 
 /**
  * Converts a Pelican/Pterodactyl JSON egg (PLCN_v1 / PTDL_v1 / PTDL_v2) to Pterodactyl JSON (PTDL_v2, compatible with Pterodactyl v1 & v2).
  */
-export function convertJsonToPterodactyl(jsonText: string): string {
+export function convertJsonToPterodactyl(
+  jsonText: string,
+  options: PterodactylOptions = {}
+): string {
   const data = parseJsonSafe(jsonText);
 
   if (!isPelicanEgg(data)) {
     throw new Error('Not a valid Pelican/Pterodactyl egg file (missing name, author, or startup/scripts).');
   }
 
-  return applyPterodactylTransform(data);
+  return applyPterodactylTransform(data, options);
+}
+
+function collectWarnings(data: Record<string, unknown>, target: EggTarget): string[] {
+  const warnings: string[] = [];
+
+  if (target === 'ptero-v2' || target === 'ptero-v1') {
+    if (typeof data.author === 'string' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.author.trim())) {
+      warnings.push(
+        `Author "${data.author}" is not a valid email address — Pterodactyl v2 strictly requires an email for "author".`
+      );
+    }
+    if (isPlainObject(data.startup_commands)) {
+      const count = Object.keys(data.startup_commands).length;
+      if (count > 1) {
+        warnings.push(
+          `Egg defines ${count} startup_commands; Pterodactyl only supports a single "startup" command (selected "Default" / first entry).`
+        );
+      }
+    }
+    if (!isPlainObject(data.docker_images) || Object.keys(data.docker_images).length === 0) {
+      if (!Array.isArray(data.images) && typeof data.image !== 'string') {
+        warnings.push('No docker_images found — Pterodactyl requires at least 1 Docker image.');
+      }
+    }
+    if (typeof data.icon === 'string' && data.icon.length > 0) {
+      warnings.push('Pelican "icon" field was removed (not supported in Pterodactyl).');
+    }
+  }
+
+  return warnings;
+}
+
+/**
+ * Automatically detects the syntax (JSON/YAML), schema version (PLCN_v1..3 / PTDL_v1..2),
+ * metadata summary, and recommended conversion target for an egg string.
+ */
+export function detectEggFormat(text: string): DetectedEggInfo {
+  const trimmed = text.trim();
+  if (!trimmed) {
+    throw new Error('Input is empty.');
+  }
+
+  const isJson = trimmed.startsWith('{');
+  const data = isJson ? parseJsonSafe(trimmed) : parseYamlSafe(trimmed);
+
+  if (!isPelicanEgg(data)) {
+    throw new Error('Not a valid Pelican or Pterodactyl egg (missing name, author, or startup/scripts).');
+  }
+
+  const version = getEggVersion(data) ?? (isJson ? 'PTDL_v2' : 'PLCN_v2');
+  let recommendedTarget: EggTarget;
+
+  if (version === 'PLCN_v3') {
+    recommendedTarget = 'ptero-v2';
+  } else if (version === 'PLCN_v2' || version === 'PLCN_v1' || version === 'PTDL_v1' || version === 'PTDL_v2') {
+    recommendedTarget = 'pelican-v3';
+  } else {
+    recommendedTarget = isJson ? 'pelican-v3' : 'ptero-v2';
+  }
+
+  const dockerImagesCount = isPlainObject(data.docker_images)
+    ? Object.keys(data.docker_images).length
+    : (Array.isArray(data.images) ? data.images.length : (typeof data.image === 'string' ? 1 : 0));
+
+  const variablesCount = Array.isArray(data.variables) ? data.variables.length : 0;
+  const tags = normalizePteroTags(data.tags) ?? [];
+  const startupCommandsCount = isPlainObject(data.startup_commands)
+    ? Object.keys(data.startup_commands).length
+    : (typeof data.startup === 'string' ? 1 : 0);
+
+  return {
+    syntax: isJson ? 'json' : 'yaml',
+    version,
+    recommendedTarget,
+    name: String(data.name ?? ''),
+    author: String(data.author ?? ''),
+    dockerImagesCount,
+    variablesCount,
+    tags,
+    startupCommandsCount,
+    warnings: collectWarnings(data, recommendedTarget),
+  };
+}
+
+/**
+ * Detects an egg's format automatically and converts it to the requested (or recommended) target.
+ */
+export function convertEgg(text: string, target?: EggTarget): ConvertResult {
+  const detected = detectEggFormat(text);
+  const resolvedTarget = target ?? detected.recommendedTarget;
+  const data = detected.syntax === 'json' ? parseJsonSafe(text) : parseYamlSafe(text);
+
+  let result: string;
+  if (resolvedTarget === 'pelican-v3') {
+    result = applyV3Transform(data);
+  } else if (resolvedTarget === 'ptero-v2') {
+    result = applyPterodactylTransform(data, { pteroVersion: 'v2' });
+  } else {
+    result = applyPterodactylTransform(data, { pteroVersion: 'v1' });
+  }
+
+  return {
+    result,
+    target: resolvedTarget,
+    detected,
+    warnings: collectWarnings(data, resolvedTarget),
+  };
 }
