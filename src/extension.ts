@@ -1,10 +1,41 @@
 import * as vscode from 'vscode';
 import * as path from 'path';
-import { convertJsonToV3, upgradeYamlToV3, convertYamlToPterodactyl, convertJsonToPterodactyl } from './converter';
+import {
+  convertJsonToV3,
+  upgradeYamlToV3,
+  convertYamlToPterodactyl,
+  convertJsonToPterodactyl,
+  isPelicanEgg,
+} from './converter';
+
+const MAX_EGG_FILE_BYTES = 10 * 1024 * 1024; // 10 MiB DoS guard
+const BATCH_EXCLUDE_GLOB = '**/{node_modules,dist,out,.git,vendor}/**';
+
+async function readTextFileSafe(uri: vscode.Uri): Promise<string> {
+  const stat = await vscode.workspace.fs.stat(uri);
+  if (stat.size > MAX_EGG_FILE_BYTES) {
+    throw new Error(
+      `File "${path.basename(uri.fsPath)}" exceeds the maximum supported egg size (${MAX_EGG_FILE_BYTES / (1024 * 1024)} MiB).`
+    );
+  }
+  const bytes = await vscode.workspace.fs.readFile(uri);
+  return Buffer.from(bytes).toString('utf-8');
+}
+
+async function fileExists(uri: vscode.Uri): Promise<boolean> {
+  try {
+    await vscode.workspace.fs.stat(uri);
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 export function activate(context: vscode.ExtensionContext) {
+  const outputChannel = vscode.window.createOutputChannel('Scramble Egg Converter');
+  context.subscriptions.push(outputChannel);
 
-  // Convert a single JSON egg file → YAML (PLCN_v3)
+  // Convert a single JSON egg file → Pelican YAML (PLCN_v3)
   context.subscriptions.push(
     vscode.commands.registerCommand('scrambleEgg.jsonToYaml', async (uri?: vscode.Uri) => {
       const fileUri = uri ?? vscode.window.activeTextEditor?.document.uri;
@@ -13,12 +44,26 @@ export function activate(context: vscode.ExtensionContext) {
         return;
       }
 
+      const ext = path.extname(fileUri.fsPath).toLowerCase();
+      if (ext !== '.json') {
+        vscode.window.showErrorMessage('Selected file is not a .json file.');
+        return;
+      }
+
       try {
-        const bytes = await vscode.workspace.fs.readFile(fileUri);
-        const jsonText = Buffer.from(bytes).toString('utf-8');
+        const jsonText = await readTextFileSafe(fileUri);
         const yamlText = convertJsonToV3(jsonText);
 
-        const yamlUri = fileUri.with({ path: fileUri.path.replace(/\.json$/, '.yaml') });
+        const yamlUri = fileUri.with({ path: fileUri.path.replace(/\.json$/i, '.yaml') });
+        if (await fileExists(yamlUri)) {
+          const overwrite = await vscode.window.showWarningMessage(
+            `${path.basename(yamlUri.fsPath)} already exists. Overwrite?`,
+            { modal: true },
+            'Overwrite'
+          );
+          if (overwrite !== 'Overwrite') { return; }
+        }
+
         await vscode.workspace.fs.writeFile(yamlUri, Buffer.from(yamlText, 'utf-8'));
 
         const choice = await vscode.window.showInformationMessage(
@@ -36,7 +81,7 @@ export function activate(context: vscode.ExtensionContext) {
     })
   );
 
-  // Upgrade an existing YAML egg file to PLCN_v3 in-place
+  // Upgrade an existing YAML egg file (.yaml / .yml) to PLCN_v3 in-place
   context.subscriptions.push(
     vscode.commands.registerCommand('scrambleEgg.upgradeToV3', async (uri?: vscode.Uri) => {
       const fileUri = uri ?? vscode.window.activeTextEditor?.document.uri;
@@ -45,9 +90,14 @@ export function activate(context: vscode.ExtensionContext) {
         return;
       }
 
+      const ext = path.extname(fileUri.fsPath).toLowerCase();
+      if (ext !== '.yaml' && ext !== '.yml') {
+        vscode.window.showErrorMessage('Selected file is not a .yaml or .yml file.');
+        return;
+      }
+
       try {
-        const bytes = await vscode.workspace.fs.readFile(fileUri);
-        const yamlText = Buffer.from(bytes).toString('utf-8');
+        const yamlText = await readTextFileSafe(fileUri);
         const updatedYaml = upgradeYamlToV3(yamlText);
 
         await vscode.workspace.fs.writeFile(fileUri, Buffer.from(updatedYaml, 'utf-8'));
@@ -60,7 +110,7 @@ export function activate(context: vscode.ExtensionContext) {
     })
   );
 
-  // Convert a Pelican egg (YAML or JSON) to Pterodactyl JSON (PTDL_v2)
+  // Convert a Pelican/Pterodactyl egg (YAML or JSON) to Pterodactyl JSON (PTDL_v2, v1 & v2 compatible)
   context.subscriptions.push(
     vscode.commands.registerCommand('scrambleEgg.toPterodactyl', async (uri?: vscode.Uri) => {
       const fileUri = uri ?? vscode.window.activeTextEditor?.document.uri;
@@ -69,26 +119,37 @@ export function activate(context: vscode.ExtensionContext) {
         return;
       }
 
-      try {
-        const bytes = await vscode.workspace.fs.readFile(fileUri);
-        const text = Buffer.from(bytes).toString('utf-8');
-        const ext = path.extname(fileUri.fsPath).toLowerCase();
+      const ext = path.extname(fileUri.fsPath).toLowerCase();
+      if (ext !== '.json' && ext !== '.yaml' && ext !== '.yml') {
+        vscode.window.showErrorMessage('Selected file must be a .yaml, .yml, or .json file.');
+        return;
+      }
 
+      try {
+        const text = await readTextFileSafe(fileUri);
         let jsonText: string;
         let outUri: vscode.Uri;
 
         if (ext === '.json') {
           jsonText = convertJsonToPterodactyl(text);
-          // Overwriting the source JSON – ask for confirmation
           const choice = await vscode.window.showWarningMessage(
             `Overwrite ${path.basename(fileUri.fsPath)} with Pterodactyl PTDL_v2?`,
-            'Yes', 'Cancel'
+            { modal: true },
+            'Overwrite'
           );
-          if (choice !== 'Yes') { return; }
+          if (choice !== 'Overwrite') { return; }
           outUri = fileUri;
         } else {
           jsonText = convertYamlToPterodactyl(text);
           outUri = fileUri.with({ path: fileUri.path.replace(/\.(yaml|yml)$/i, '.json') });
+          if (await fileExists(outUri)) {
+            const overwrite = await vscode.window.showWarningMessage(
+              `${path.basename(outUri.fsPath)} already exists. Overwrite?`,
+              { modal: true },
+              'Overwrite'
+            );
+            if (overwrite !== 'Overwrite') { return; }
+          }
         }
 
         await vscode.workspace.fs.writeFile(outUri, Buffer.from(jsonText, 'utf-8'));
@@ -110,34 +171,154 @@ export function activate(context: vscode.ExtensionContext) {
         return;
       }
 
-      const jsonFiles = await vscode.workspace.findFiles('**/*.json', '**/node_modules/**');
+      const mode = await vscode.window.showWarningMessage(
+        'Convert all JSON egg files in this workspace to Pelican PLCN_v3 YAML?',
+        { modal: true },
+        'Convert & Keep JSONs',
+        'Convert & Delete JSONs'
+      );
+      if (!mode) { return; }
+      const deleteOriginals = mode === 'Convert & Delete JSONs';
+
+      const jsonFiles = await vscode.workspace.findFiles('**/*.json', BATCH_EXCLUDE_GLOB);
       let converted = 0;
       let skipped = 0;
+      const errors: string[] = [];
 
       await vscode.window.withProgress(
-        { location: vscode.ProgressLocation.Notification, title: 'Converting egg files…', cancellable: false },
-        async (progress) => {
-          for (const jsonUri of jsonFiles) {
-            progress.report({ message: path.basename(jsonUri.fsPath) });
-            try {
-              const bytes = await vscode.workspace.fs.readFile(jsonUri);
-              const jsonText = Buffer.from(bytes).toString('utf-8');
-              const yamlText = convertJsonToV3(jsonText);
+        {
+          location: vscode.ProgressLocation.Notification,
+          title: 'Converting JSON egg files to PLCN_v3…',
+          cancellable: true,
+        },
+        async (progress, token) => {
+          const total = jsonFiles.length;
+          for (let i = 0; i < total; i++) {
+            if (token.isCancellationRequested) { break; }
+            const jsonUri = jsonFiles[i];
+            const relPath = vscode.workspace.asRelativePath(jsonUri);
+            progress.report({
+              message: `${relPath} (${i + 1}/${total})`,
+              increment: total > 0 ? 100 / total : 0,
+            });
 
-              const yamlUri = jsonUri.with({ path: jsonUri.path.replace(/\.json$/, '.yaml') });
-              await vscode.workspace.fs.writeFile(yamlUri, Buffer.from(yamlText, 'utf-8'));
-              await vscode.workspace.fs.delete(jsonUri);
-              converted++;
+            let parsed: unknown;
+            let jsonText: string;
+            try {
+              jsonText = await readTextFileSafe(jsonUri);
+              parsed = JSON.parse(jsonText);
             } catch {
               skipped++;
+              continue;
+            }
+
+            if (!isPelicanEgg(parsed)) {
+              skipped++;
+              continue;
+            }
+
+            try {
+              const yamlText = convertJsonToV3(jsonText);
+              const yamlUri = jsonUri.with({ path: jsonUri.path.replace(/\.json$/i, '.yaml') });
+              await vscode.workspace.fs.writeFile(yamlUri, Buffer.from(yamlText, 'utf-8'));
+              if (deleteOriginals) {
+                await vscode.workspace.fs.delete(jsonUri);
+              }
+              converted++;
+            } catch (err) {
+              errors.push(`${relPath}: ${(err as Error).message}`);
             }
           }
         }
       );
 
-      vscode.window.showInformationMessage(
-        `Done: ${converted} egg(s) converted to PLCN_v3, ${skipped} non-egg file(s) skipped.`
+      if (errors.length > 0) {
+        outputChannel.clear();
+        outputChannel.appendLine('Batch conversion errors:');
+        for (const msg of errors) {
+          outputChannel.appendLine(`  - ${msg}`);
+        }
+        outputChannel.show(true);
+        vscode.window.showWarningMessage(
+          `Done: ${converted} converted, ${skipped} skipped, ${errors.length} failed. See Output panel for details.`
+        );
+      } else {
+        vscode.window.showInformationMessage(
+          `Done: ${converted} egg(s) converted to PLCN_v3, ${skipped} non-egg file(s) skipped.`
+        );
+      }
+    })
+  );
+
+  // Upgrade ALL YAML eggs (.yaml / .yml) in the workspace to PLCN_v3 in-place (batch)
+  context.subscriptions.push(
+    vscode.commands.registerCommand('scrambleEgg.upgradeAllYaml', async () => {
+      if (!vscode.workspace.workspaceFolders) {
+        vscode.window.showErrorMessage('No workspace folder open.');
+        return;
+      }
+
+      const confirm = await vscode.window.showWarningMessage(
+        'Upgrade all YAML egg files (.yaml / .yml) in this workspace to Pelican PLCN_v3 in-place?',
+        { modal: true },
+        'Upgrade All'
       );
+      if (confirm !== 'Upgrade All') { return; }
+
+      const yamlFiles = await vscode.workspace.findFiles('**/*.{yaml,yml}', BATCH_EXCLUDE_GLOB);
+      let upgraded = 0;
+      let skipped = 0;
+      const errors: string[] = [];
+
+      await vscode.window.withProgress(
+        {
+          location: vscode.ProgressLocation.Notification,
+          title: 'Upgrading YAML egg files to PLCN_v3…',
+          cancellable: true,
+        },
+        async (progress, token) => {
+          const total = yamlFiles.length;
+          for (let i = 0; i < total; i++) {
+            if (token.isCancellationRequested) { break; }
+            const yamlUri = yamlFiles[i];
+            const relPath = vscode.workspace.asRelativePath(yamlUri);
+            progress.report({
+              message: `${relPath} (${i + 1}/${total})`,
+              increment: total > 0 ? 100 / total : 0,
+            });
+
+            try {
+              const yamlText = await readTextFileSafe(yamlUri);
+              const updatedYaml = upgradeYamlToV3(yamlText);
+              await vscode.workspace.fs.writeFile(yamlUri, Buffer.from(updatedYaml, 'utf-8'));
+              upgraded++;
+            } catch (err) {
+              const msg = (err as Error).message;
+              if (msg.startsWith('Not a valid Pelican egg file')) {
+                skipped++;
+              } else {
+                errors.push(`${relPath}: ${msg}`);
+              }
+            }
+          }
+        }
+      );
+
+      if (errors.length > 0) {
+        outputChannel.clear();
+        outputChannel.appendLine('Batch YAML upgrade errors:');
+        for (const msg of errors) {
+          outputChannel.appendLine(`  - ${msg}`);
+        }
+        outputChannel.show(true);
+        vscode.window.showWarningMessage(
+          `Done: ${upgraded} upgraded, ${skipped} skipped, ${errors.length} failed. See Output panel for details.`
+        );
+      } else {
+        vscode.window.showInformationMessage(
+          `Done: ${upgraded} YAML egg(s) upgraded to PLCN_v3, ${skipped} non-egg file(s) skipped.`
+        );
+      }
     })
   );
 }

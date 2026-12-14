@@ -1,8 +1,8 @@
 {
   "name": "scramble-egg-converter",
   "displayName": "Scramble Egg Converter",
-  "description": "Convert Pelican egg files from JSON (PLCN_v1) or YAML (PLCN_v2) to YAML (PLCN_v3)",
-  "version": "0.0.1",
+  "description": "Convert Pelican (PLCN_v1/v2/v3) and Pterodactyl v1/v2 (PTDL_v1/v2) egg files between YAML and JSON formats",
+  "version": "0.1.0",
   "engines": {
     "vscode": "^1.120.0"
   },
@@ -25,7 +25,12 @@
       },
       {
         "command": "scrambleEgg.convertAll",
-        "title": "Convert All Egg Files to PLCN_v3",
+        "title": "Convert All JSON Egg Files to PLCN_v3",
+        "category": "Scramble Egg"
+      },
+      {
+        "command": "scrambleEgg.upgradeAllYaml",
+        "title": "Upgrade All YAML Egg Files to PLCN_v3",
         "category": "Scramble Egg"
       },
       {
@@ -43,12 +48,12 @@
         },
         {
           "command": "scrambleEgg.upgradeToV3",
-          "when": "resourceExtname == .yaml",
+          "when": "resourceExtname == .yaml || resourceExtname == .yml",
           "group": "scrambleEgg@2"
         },
         {
           "command": "scrambleEgg.toPterodactyl",
-          "when": "resourceExtname == .yaml || resourceExtname == .json",
+          "when": "resourceExtname == .yaml || resourceExtname == .yml || resourceExtname == .json",
           "group": "scrambleEgg@3"
         }
       ],
@@ -60,12 +65,12 @@
         },
         {
           "command": "scrambleEgg.upgradeToV3",
-          "when": "resourceExtname == .yaml",
+          "when": "resourceExtname == .yaml || resourceExtname == .yml",
           "group": "scrambleEgg@2"
         },
         {
           "command": "scrambleEgg.toPterodactyl",
-          "when": "resourceExtname == .yaml || resourceExtname == .json",
+          "when": "resourceExtname == .yaml || resourceExtname == .yml || resourceExtname == .json",
           "group": "scrambleEgg@3"
         }
       ],
@@ -76,14 +81,17 @@
         },
         {
           "command": "scrambleEgg.upgradeToV3",
-          "when": "resourceExtname == .yaml"
+          "when": "resourceExtname == .yaml || resourceExtname == .yml"
         },
         {
           "command": "scrambleEgg.convertAll"
         },
         {
+          "command": "scrambleEgg.upgradeAllYaml"
+        },
+        {
           "command": "scrambleEgg.toPterodactyl",
-          "when": "resourceExtname == .yaml || resourceExtname == .json"
+          "when": "resourceExtname == .yaml || resourceExtname == .yml || resourceExtname == .json"
         }
       ]
     }
@@ -95,11 +103,12 @@
     "watch:esbuild": "node esbuild.js --watch",
     "watch:tsc": "tsc --noEmit --watch --project tsconfig.json",
     "package": "npm run check-types && npm run lint && node esbuild.js --production",
-    "compile-tests": "tsc -p . --outDir out",
+    "compile-tests": "node ./node_modules/typescript/bin/tsc -p . --outDir out",
     "watch-tests": "tsc -p . -w --outDir out",
     "pretest": "npm run compile-tests && npm run compile && npm run lint",
-    "check-types": "tsc --noEmit",
-    "lint": "eslint src",
+    "check-types": "node ./node_modules/typescript/bin/tsc --noEmit",
+    "lint": "node ./node_modules/eslint/bin/eslint.js src",
+    "test:unit": "node ./node_modules/typescript/bin/tsc -p . --outDir out && node ./node_modules/mocha/bin/mocha.js --ui tdd out/test/converter.test.js",
     "test": "vscode-test"
   },
   "devDependencies": {
@@ -109,7 +118,7 @@
     "@types/vscode": "^1.120.0",
     "@vscode/test-cli": "^0.0.12",
     "@vscode/test-electron": "^2.5.2",
-    "esbuild": "^0.27.3",
+    "esbuild": "^0.28.2",
     "eslint": "^9.39.3",
     "npm-run-all": "^4.1.5",
     "typescript": "^5.9.3",
