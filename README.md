@@ -69,12 +69,12 @@ npm run test:unit    # Run converter unit tests
 npm run package      # Production build
 ```
 
-### Docker Test Environment (Node 26 + VS Code in Browser)
+### Docker Test Environment (Node 26 Standalone Web UI)
 
-Run an interactive VS Code (`code-server`) instance with the compiled extension and sample eggs pre-installed on `http://localhost:8080`:
+Run the standalone **Scramble Egg Converter** Web UI (Drag & Drop, File Upload, Live Convert to Pelican `PLCN_v3` & Pterodactyl v1/v2 `PTDL_v2`, Copy & Download) on `http://localhost:8080`:
 
 ```bash
-docker compose up -d --build vscode
+docker compose up -d --build web
 ```
 
 Or run the isolated Node.js 26 build, lint, and unit-test stage:
