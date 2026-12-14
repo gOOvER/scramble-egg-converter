@@ -19,7 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Support for `.yml` files alongside `.yaml` across all commands and context menus.
 - New Command Palette command: **Scramble Egg: Upgrade All YAML Egg Files to PLCN_v3** (`scrambleEgg.upgradeAllYaml`).
 - Comprehensive unit test suite (`src/test/converter.test.ts`, runnable via `npm run test:unit`).
-- **Cloudflare Pages Web App (`eggscramble.dev`)** in `web/` (`npm run build:web` → `web/dist`): 100% client-side browser converter with instant format auto-detection, live Egg Inspector & compatibility warnings, Pterodactyl v2 vs v1 toggle, multi-file drag & drop, line-numbered code panes, and strict `_headers` CSP.
+- **Cloudflare Pages Web App (`eggscramble.dev`)** in `web/` (`npm run build:web` → `web/dist`): 100% client-side browser converter with crisp Light Mode (plus optional balanced Dark Slate toggle), instant format auto-detection, live Change Summary pills, Side-by-Side & visual line-by-line Diff View, Egg Inspector & compatibility warnings, Pterodactyl v2 vs v1 toggle, multi-file drag & drop, and strict `_headers` CSP.
 - **AGPL-3.0 License compliance:** Added verbatim `LICENSE` (GNU AGPL-3.0) from upstream `redthirten/scramble-egg-converter`, updated `package.json`, `README.md`, and prominent source-code/attribution footer on `eggscramble.dev` (AGPL-3.0 §5(a) & §13).
 - `detectEggFormat()` and `convertEgg()` APIs in `src/converter.ts` with automatic target selection and Pterodactyl v1/v2 mode (`ptero-v2` vs `ptero-v1`).
 - Multi-stage Docker setup (`Dockerfile`, `docker-compose.yml`) building the Node.js 26 test/web bundle and serving the exact Cloudflare Pages `web/dist` build via `nginx:alpine` on `http://127.0.0.1:8080`.

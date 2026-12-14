@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>EggScramble — Pelican PLCN_v3 &amp; Pterodactyl v1/v2 Egg Converter</title>
-  <meta name="description" content="Instant, 100% client-side Egg converter for Pelican Panel (PLCN_v1/v2/v3) and Pterodactyl Panel v1 &amp; v2 (PTDL_v1/v2). Auto-detects format, upgrades config paths, and validates compatibility." />
+  <meta name="description" content="Instant, 100% client-side Egg converter for Pelican Panel (PLCN_v1/v2/v3) and Pterodactyl Panel v1 &amp; v2 (PTDL_v1/v2). Auto-detects format, highlights changes, and validates compatibility." />
   <link rel="canonical" href="https://eggscramble.dev/" />
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <meta property="og:title" content="EggScramble — Pelican &amp; Pterodactyl Egg Converter" />
@@ -25,6 +25,7 @@
       </div>
       <div class="topbar-actions">
         <span class="privacy-pill">100% Client-Side · Zero Uploads</span>
+        <button id="btnTheme" class="btn" type="button" title="Switch Light / Dark theme">🌙 Dark</button>
       </div>
     </div>
   </header>
@@ -46,7 +47,11 @@
       </div>
 
       <div class="control-group">
-        <button id="btnCopy" class="btn" type="button" disabled>Copy Output</button>
+        <div class="segmented" role="radiogroup" aria-label="View mode">
+          <button class="seg-btn view-btn active" data-view="split" type="button">Side-by-Side</button>
+          <button class="seg-btn view-btn" data-view="diff" type="button">Changes / Diff</button>
+        </div>
+        <button id="btnCopy" class="btn" type="button" disabled>Copy</button>
         <button id="btnDownload" class="btn btn-primary" type="button" disabled>Download</button>
         <button id="btnDownloadAll" class="btn" type="button" style="display:none;">Download All</button>
       </div>
@@ -60,15 +65,17 @@
           <span class="pill pill-source" id="badgeSource">Detected: —</span>
           <span>→</span>
           <span class="pill pill-pelican" id="badgeTarget">Target: —</span>
+          <span class="pill pill-diff" id="badgeDiff">0 changes</span>
         </div>
         <div class="meta-stats" id="metaStats"></div>
       </div>
+      <div id="changesBar" class="changes-bar"></div>
       <div id="warnBox" class="alert alert-warn"></div>
     </section>
 
     <div id="errorBox" class="alert alert-error" role="alert"></div>
 
-    <section class="workspace">
+    <section id="workspace" class="workspace">
       <div id="inputPane" class="pane">
         <div class="pane-header">
           <div class="pane-title">
@@ -95,6 +102,17 @@
           <textarea id="outputText" class="code" spellcheck="false" readonly placeholder="Converted egg appears here instantly..."></textarea>
         </div>
       </div>
+    </section>
+
+    <section id="diffPane" class="diff-pane" aria-label="Diff view">
+      <div class="pane-header">
+        <div class="pane-title">
+          <span>Changes / Diff</span>
+          <span id="diffStats" style="color:var(--text-muted);font-weight:400;"></span>
+        </div>
+        <span id="diffFileName" class="pane-filename">—</span>
+      </div>
+      <div id="diffBody" class="diff-body"></div>
     </section>
   </main>
 
