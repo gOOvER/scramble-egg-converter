@@ -1,0 +1,17 @@
+services:
+  # Automated build, typecheck, lint & unit tests on Node.js 26
+  test:
+    build:
+      context: .
+      target: test
+    profiles: ["test"]
+
+  # Interactive VS Code in the browser with the extension & sample eggs pre-loaded
+  vscode:
+    build:
+      context: .
+      target: vscode
+    container_name: pelican-egg-converter-test
+    ports:
+      - "127.0.0.1:8080:8080"
+    restart: unless-stopped

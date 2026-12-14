@@ -1,10 +1,11 @@
 {
   "name": "scramble-egg-converter",
   "displayName": "Scramble Egg Converter",
+  "publisher": "goover",
   "description": "Convert Pelican (PLCN_v1/v2/v3) and Pterodactyl v1/v2 (PTDL_v1/v2) egg files between YAML and JSON formats",
   "version": "0.1.0",
   "engines": {
-    "vscode": "^1.120.0"
+    "vscode": "^1.85.0"
   },
   "categories": [
     "Other"

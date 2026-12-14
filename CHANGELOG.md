@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Support for `.yml` files alongside `.yaml` across all commands and context menus.
 - New Command Palette command: **Scramble Egg: Upgrade All YAML Egg Files to PLCN_v3** (`scrambleEgg.upgradeAllYaml`).
 - Comprehensive unit test suite (`src/test/converter.test.ts`, runnable via `npm run test:unit`).
+- Multi-stage Docker test setup (`Dockerfile`, `docker-compose.yml`, `.dockerignore`, `.gitattributes`) with a Node.js 26 build/test stage and an interactive `code-server` container (`http://127.0.0.1:8080`) pre-loaded with the extension and sample Pelican/Pterodactyl eggs (`samples/`).
 - Added `CONTRIBUTORS.md` and `.github/FUNDING.yml`.
 
 ### Changed

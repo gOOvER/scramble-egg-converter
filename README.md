@@ -69,6 +69,26 @@ npm run test:unit    # Run converter unit tests
 npm run package      # Production build
 ```
 
+### Docker Test Environment (Node 26 + VS Code in Browser)
+
+Run an interactive VS Code (`code-server`) instance with the compiled extension and sample eggs pre-installed on `http://localhost:8080`:
+
+```bash
+docker compose up -d --build vscode
+```
+
+Or run the isolated Node.js 26 build, lint, and unit-test stage:
+
+```bash
+docker compose --profile test run --rm test
+```
+
+Stop and remove the test container:
+
+```bash
+docker compose down
+```
+
 ## Contributors
 
 See [CONTRIBUTORS.md](CONTRIBUTORS.md).
