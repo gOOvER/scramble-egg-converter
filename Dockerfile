@@ -31,4 +31,4 @@ COPY --chown=coder:coder samples /home/coder/workspace/
 
 EXPOSE 8080
 
-ENTRYPOINT ["code-server", "--bind-addr", "0.0.0.0:8080", "--auth", "none", "--disable-telemetry", "/home/coder/workspace"]
+ENTRYPOINT ["code-server", "--bind-addr", "0.0.0.0:8080", "--auth", "none", "--disable-telemetry", "--disable-workspace-trust", "/home/coder/workspace"]
