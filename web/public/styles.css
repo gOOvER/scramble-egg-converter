@@ -668,6 +668,110 @@ input[type="file"] { display: none; }
 .tok-bool { color: var(--syn-bool); font-weight: 600; }
 .tok-comment { color: var(--syn-comment); font-style: italic; }
 
+.btn-sm { padding: 6px 11px; font-size: 0.8rem; }
+
+/* ── URL Import Bar ────────────────────────────────────────────────────────── */
+.url-bar {
+  width: 100%;
+  max-width: 740px;
+  display: flex;
+  gap: 8px;
+}
+.url-bar input {
+  flex: 1;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.86rem;
+  outline: none;
+  box-shadow: var(--shadow-sm);
+}
+.url-bar input:focus {
+  border-color: var(--amber-ring);
+  box-shadow: 0 0 0 3px var(--amber-bg);
+}
+
+/* ── Modals (Share & API Docs) ─────────────────────────────────────────────── */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: rgba(15, 23, 42, 0.52);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.modal-card {
+  width: 100%;
+  max-width: 460px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 20px 22px;
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.modal-card.modal-wide { max-width: 620px; }
+.modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.modal-head h3 { margin: 0; font-size: 1.05rem; }
+.modal-desc { margin: 0; font-size: 0.86rem; color: var(--text-secondary); line-height: 1.5; }
+.modal-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+.select-input {
+  padding: 7px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--code-bg);
+  color: var(--text);
+  font-size: 0.85rem;
+}
+.turnstile-box { min-height: 10px; }
+.share-result {
+  display: flex;
+  gap: 8px;
+}
+.share-result input {
+  flex: 1;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--code-bg);
+  color: var(--text);
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 0.82rem;
+}
+.modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.api-block { display: flex; flex-direction: column; gap: 6px; }
+.api-block-title { font-size: 0.84rem; font-weight: 700; }
+.api-code {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--code-bg);
+  border: 1px solid var(--border);
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 0.78rem;
+  overflow-x: auto;
+  color: var(--text);
+}
+.api-note { font-size: 0.78rem; color: var(--text-secondary); }
+
 /* Footer */
 .footer {
   border-top: 1px solid var(--border);

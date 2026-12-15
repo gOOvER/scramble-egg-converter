@@ -19,6 +19,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Support for `.yml` files alongside `.yaml` across all commands and context menus.
 - New Command Palette command: **Scramble Egg: Upgrade All YAML Egg Files to PLCN_v3** (`scrambleEgg.upgradeAllYaml`).
 - Comprehensive unit test suite (`src/test/converter.test.ts`, runnable via `npm run test:unit`).
+- **Cloudflare Platform Integration (`eggscramble.dev`):**
+  - Pages Functions REST API (`POST /api/convert`), SSRF-protected GitHub/Raw URL Importer (`GET /api/fetch-egg`, `?url=...`), and ephemeral Share Links (`POST /api/share`, `GET /s/:id`) backed by **Cloudflare Workers KV** (`EGG_SHARES`, 24h/7d TTL) + **Cloudflare Turnstile** bot verification.
+  - Full UI integration: URL Import bar, Share modal with Turnstile widget, REST API docs modal, automatic `/s/:id` & `?url=...` deep-linking.
+  - Automatic SHA-256 content-hash cache-busting (`styles.css?v=...`, `app.js?v=...`) + `Cache-Control: no-cache` on HTML to prevent stale CDN/browser CSS.
+  - Cloudflare Zone hardening: `Always Use HTTPS`, `SSL Strict`, `HSTS`, `Brotli`, `301 www → apex` redirect, and cookie-free **Cloudflare Web Analytics**.
 - **Calagopus Panel (`calagopus/panel`) full bidirectional support:**
   - Auto-detection of native Calagopus `ExportedNestEgg` JSON files and seamless conversion to Pelican `PLCN_v3` & Pterodactyl v1/v2 (`scripts.installation.content` ↔ `script`, structured `config.stop` `{ type, value }` ↔ string, `config.startup.done[]` ↔ string, `config.files.*.replace[]` ↔ `find`, `variables[].order` ↔ `sort`).
   - New **Calagopus** export target in the `eggscramble.dev` Web UI and new VS Code command `scrambleEgg.toCalagopus`.

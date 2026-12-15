@@ -35,12 +35,46 @@ const fileTabs = document.getElementById('fileTabs') as HTMLDivElement;
 const btnHeroUpload = document.getElementById('btnHeroUpload') as HTMLButtonElement;
 const btnHeroPaste = document.getElementById('btnHeroPaste') as HTMLButtonElement;
 const btnStudioUpload = document.getElementById('btnStudioUpload') as HTMLButtonElement;
+const btnShare = document.getElementById('btnShare') as HTMLButtonElement;
 const btnCopy = document.getElementById('btnCopy') as HTMLButtonElement;
 const btnDownload = document.getElementById('btnDownload') as HTMLButtonElement;
 const btnDownloadAll = document.getElementById('btnDownloadAll') as HTMLButtonElement;
 const btnClear = document.getElementById('btnClear') as HTMLButtonElement;
 const btnTheme = document.getElementById('btnTheme') as HTMLButtonElement;
 const themeIcon = document.getElementById('themeIcon') as HTMLSpanElement;
+const urlImportForm = document.getElementById('urlImportForm') as HTMLFormElement;
+const urlImportInput = document.getElementById('urlImportInput') as HTMLInputElement;
+const btnUrlImport = document.getElementById('btnUrlImport') as HTMLButtonElement;
+const heroError = document.getElementById('heroError') as HTMLDivElement;
+
+const shareModal = document.getElementById('shareModal') as HTMLDivElement;
+const btnCloseShare = document.getElementById('btnCloseShare') as HTMLButtonElement;
+const shareTtl = document.getElementById('shareTtl') as HTMLSelectElement;
+const turnstileContainer = document.getElementById('turnstileContainer') as HTMLDivElement;
+const shareError = document.getElementById('shareError') as HTMLDivElement;
+const shareResultBox = document.getElementById('shareResultBox') as HTMLDivElement;
+const shareResultUrl = document.getElementById('shareResultUrl') as HTMLInputElement;
+const btnCopyShareUrl = document.getElementById('btnCopyShareUrl') as HTMLButtonElement;
+const btnCreateShare = document.getElementById('btnCreateShare') as HTMLButtonElement;
+
+const apiModal = document.getElementById('apiModal') as HTMLDivElement;
+const btnApiDocs = document.getElementById('btnApiDocs') as HTMLButtonElement;
+const btnCloseApi = document.getElementById('btnCloseApi') as HTMLButtonElement;
+
+interface TurnstileGlobal {
+  render: (el: HTMLElement, opts: { sitekey: string; callback: (token: string) => void; 'expired-callback': () => void }) => string;
+  reset: (widgetId?: string) => void;
+}
+declare global {
+  interface Window {
+    turnstile?: TurnstileGlobal;
+  }
+}
+
+let turnstileSiteKey: string | null = null;
+let turnstileToken = '';
+let turnstileWidgetId: string | undefined;
+let shareEnabled = false;
 const segButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('.seg-btn[data-target]'));
 const viewButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('.view-btn'));
 
@@ -298,6 +332,7 @@ function runConversion(): void {
     inspector.classList.add('hidden');
     errorBox.classList.add('hidden');
     warnBox.classList.add('hidden');
+    btnShare.disabled = true;
     btnCopy.disabled = true;
     btnDownload.disabled = true;
     return;
@@ -372,6 +407,7 @@ function runConversion(): void {
       warnBox.classList.add('hidden');
     }
 
+    btnShare.disabled = !shareEnabled;
     btnCopy.disabled = false;
     btnDownload.disabled = false;
   } catch (err) {
@@ -383,6 +419,7 @@ function runConversion(): void {
     warnBox.classList.add('hidden');
     errorBox.textContent = (err as Error).message;
     errorBox.classList.remove('hidden');
+    btnShare.disabled = true;
     btnCopy.disabled = true;
     btnDownload.disabled = true;
   }
@@ -551,5 +588,186 @@ btnClear.addEventListener('click', () => {
   activeIndex = 0;
   manualTarget = null;
   setViewMode('split');
+  heroError.classList.add('hidden');
   showHero();
 });
+
+// ── URL Import (/api/fetch-egg) ─────────────────────────────────────────────
+async function importFromUrl(rawUrl: string): Promise<void> {
+  const trimmed = rawUrl.trim();
+  if (!trimmed) { return; }
+  heroError.classList.add('hidden');
+  const prevLabel = btnUrlImport.textContent;
+  btnUrlImport.disabled = true;
+  btnUrlImport.textContent = 'Fetching…';
+  try {
+    const res = await fetch(`/api/fetch-egg?url=${encodeURIComponent(trimmed)}`);
+    const data = (await res.json()) as { name?: string; content?: string; error?: string };
+    if (!res.ok || !data.content) {
+      throw new Error(data.error || `HTTP ${res.status}`);
+    }
+    files = [{ name: data.name || 'remote-egg.json', content: data.content }];
+    activeIndex = 0;
+    manualTarget = null;
+    showStudio();
+    loadActiveFile();
+  } catch (err) {
+    heroError.textContent = `URL import failed: ${(err as Error).message}`;
+    heroError.classList.remove('hidden');
+  } finally {
+    btnUrlImport.disabled = false;
+    btnUrlImport.textContent = prevLabel;
+  }
+}
+
+urlImportForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+  void importFromUrl(urlImportInput.value);
+});
+
+// ── Share Modal & Cloudflare Turnstile ──────────────────────────────────────
+function loadTurnstileScript(): Promise<void> {
+  return new Promise((resolve) => {
+    if (window.turnstile) { resolve(); return; }
+    const existing = document.querySelector('script[src*="challenges.cloudflare.com/turnstile"]');
+    if (existing) {
+      existing.addEventListener('load', () => resolve());
+      return;
+    }
+    const script = document.createElement('script');
+    script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+    script.async = true;
+    script.onload = () => resolve();
+    document.head.appendChild(script);
+  });
+}
+
+async function openShareModal(): Promise<void> {
+  shareError.classList.add('hidden');
+  shareResultBox.classList.add('hidden');
+  shareResultUrl.value = '';
+  turnstileToken = '';
+  shareModal.classList.remove('hidden');
+
+  if (turnstileSiteKey) {
+    await loadTurnstileScript();
+    turnstileContainer.innerHTML = '';
+    if (window.turnstile) {
+      turnstileWidgetId = window.turnstile.render(turnstileContainer, {
+        sitekey: turnstileSiteKey,
+        callback: (token: string) => { turnstileToken = token; },
+        'expired-callback': () => { turnstileToken = ''; },
+      });
+    }
+  }
+}
+
+btnShare.addEventListener('click', () => { void openShareModal(); });
+btnCloseShare.addEventListener('click', () => shareModal.classList.add('hidden'));
+shareModal.addEventListener('click', (e) => {
+  if (e.target === shareModal) { shareModal.classList.add('hidden'); }
+});
+
+btnCreateShare.addEventListener('click', async () => {
+  if (!currentOutputText) { return; }
+  shareError.classList.add('hidden');
+  if (turnstileSiteKey && !turnstileToken) {
+    shareError.textContent = 'Please complete the Turnstile verification first.';
+    shareError.classList.remove('hidden');
+    return;
+  }
+  btnCreateShare.disabled = true;
+  const prev = btnCreateShare.textContent;
+  btnCreateShare.textContent = 'Creating…';
+  try {
+    const res = await fetch('/api/share', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: currentOutputName,
+        content: currentOutputText,
+        target: manualTarget ?? undefined,
+        ttl: Number(shareTtl.value),
+        turnstileToken: turnstileToken || undefined,
+      }),
+    });
+    const data = (await res.json()) as { url?: string; error?: string };
+    if (!res.ok || !data.url) {
+      throw new Error(data.error || 'Failed to create share link.');
+    }
+    shareResultUrl.value = data.url;
+    shareResultBox.classList.remove('hidden');
+    if (window.turnstile && turnstileWidgetId) {
+      window.turnstile.reset(turnstileWidgetId);
+      turnstileToken = '';
+    }
+  } catch (err) {
+    shareError.textContent = (err as Error).message;
+    shareError.classList.remove('hidden');
+  } finally {
+    btnCreateShare.disabled = false;
+    btnCreateShare.textContent = prev;
+  }
+});
+
+btnCopyShareUrl.addEventListener('click', async () => {
+  if (!shareResultUrl.value) { return; }
+  await navigator.clipboard.writeText(shareResultUrl.value);
+  const prev = btnCopyShareUrl.textContent;
+  btnCopyShareUrl.textContent = 'Copied ✓';
+  window.setTimeout(() => { btnCopyShareUrl.textContent = prev; }, 1400);
+});
+
+// ── API Docs Modal ──────────────────────────────────────────────────────────
+btnApiDocs.addEventListener('click', () => apiModal.classList.remove('hidden'));
+btnCloseApi.addEventListener('click', () => apiModal.classList.add('hidden'));
+apiModal.addEventListener('click', (e) => {
+  if (e.target === apiModal) { apiModal.classList.add('hidden'); }
+});
+
+// ── Boot: Load Runtime Config, Shared Egg (/s/<id>), or ?url=... ────────────
+async function bootstrap(): Promise<void> {
+  try {
+    const cfgRes = await fetch('/api/config');
+    if (cfgRes.ok) {
+      const cfg = (await cfgRes.json()) as { turnstileSiteKey?: string | null; shareEnabled?: boolean };
+      turnstileSiteKey = cfg.turnstileSiteKey ?? null;
+      shareEnabled = Boolean(cfg.shareEnabled);
+      if (shareEnabled) {
+        btnShare.classList.remove('hidden');
+      }
+    }
+  } catch {
+    // Running in static-only mode (e.g. local nginx Docker) — keep Share hidden cleanly
+  }
+
+  // Check /s/<id> shared egg link
+  const shareMatch = /^\/s\/([a-zA-Z0-9_-]{8,16})$/.exec(window.location.pathname);
+  if (shareMatch) {
+    try {
+      const res = await fetch(`/api/share/${shareMatch[1]}`);
+      const data = (await res.json()) as { name?: string; content?: string; error?: string };
+      if (!res.ok || !data.content) {
+        throw new Error(data.error || 'Shared egg not found or expired.');
+      }
+      files = [{ name: data.name || 'shared-egg.yaml', content: data.content }];
+      activeIndex = 0;
+      manualTarget = null;
+      showStudio();
+      loadActiveFile();
+    } catch (err) {
+      heroError.textContent = (err as Error).message;
+      heroError.classList.remove('hidden');
+    }
+    return;
+  }
+
+  // Check ?url=... deep link
+  const urlParam = new URLSearchParams(window.location.search).get('url');
+  if (urlParam) {
+    urlImportInput.value = urlParam;
+    await importFromUrl(urlParam);
+  }
+}
+
+void bootstrap();
