@@ -50,7 +50,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Resolved all production `npm audit` vulnerabilities (0 production advisories; fixed critical `cross-spawn` & `shell-quote`, high `js-yaml` & `brace-expansion`, and Windows `esbuild` advisories).
 
 ### Removed
-- Removed sample egg files (`samples/`) and sample buttons from the Web UI.
+- Removed sample egg files (`samples/`), sample buttons, and redundant line-by-line Diff tab from the Web UI (keeping concise Transformation Summary pills and Split/Output views).
 
 ## [0.0.1] - 2026-01-01
 

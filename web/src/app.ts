@@ -6,13 +6,6 @@ interface LoadedFile {
   target?: EggTarget;
 }
 
-interface DiffLine {
-  type: 'add' | 'del' | 'ctx';
-  oldNum: number | null;
-  newNum: number | null;
-  text: string;
-}
-
 const heroView = document.getElementById('heroView') as HTMLElement;
 const studioView = document.getElementById('studioView') as HTMLElement;
 const heroDropzone = document.getElementById('heroDropzone') as HTMLDivElement;
@@ -22,11 +15,6 @@ const fileInput = document.getElementById('fileInput') as HTMLInputElement;
 const inputPane = document.getElementById('inputPane') as HTMLDivElement;
 const outputPane = document.getElementById('outputPane') as HTMLDivElement;
 const workspace = document.getElementById('workspace') as HTMLElement;
-const diffPane = document.getElementById('diffPane') as HTMLElement;
-const diffBody = document.getElementById('diffBody') as HTMLDivElement;
-const diffStats = document.getElementById('diffStats') as HTMLSpanElement;
-const diffFileName = document.getElementById('diffFileName') as HTMLSpanElement;
-const chkOnlyChanges = document.getElementById('chkOnlyChanges') as HTMLInputElement;
 
 const inputText = document.getElementById('inputText') as HTMLTextAreaElement;
 const outputCode = document.getElementById('outputCode') as HTMLPreElement;
@@ -38,7 +26,6 @@ const outputFileName = document.getElementById('outputFileName') as HTMLSpanElem
 const inspector = document.getElementById('inspector') as HTMLElement;
 const badgeSource = document.getElementById('badgeSource') as HTMLSpanElement;
 const badgeTarget = document.getElementById('badgeTarget') as HTMLSpanElement;
-const badgeDiff = document.getElementById('badgeDiff') as HTMLSpanElement;
 const metaStats = document.getElementById('metaStats') as HTMLDivElement;
 const changesBar = document.getElementById('changesBar') as HTMLDivElement;
 const warnBox = document.getElementById('warnBox') as HTMLDivElement;
@@ -62,8 +49,7 @@ let activeIndex = 0;
 let manualTarget: EggTarget | null = null;
 let currentOutputText = '';
 let currentOutputName = 'converted-egg.yaml';
-let lastDiffLines: DiffLine[] = [];
-let viewMode: 'split' | 'diff' | 'output' = 'split';
+let viewMode: 'split' | 'output' = 'split';
 
 // ── Theme (Light default, optional Midnight Slate Dark) ─────────────────────
 function applyTheme(theme: 'light' | 'dark'): void {
@@ -106,21 +92,14 @@ function showHero(): void {
   heroView.classList.remove('hidden');
 }
 
-function setViewMode(mode: 'split' | 'diff' | 'output'): void {
+function setViewMode(mode: 'split' | 'output'): void {
   viewMode = mode;
   for (const btn of viewButtons) {
     btn.classList.toggle('active', btn.dataset.view === mode);
   }
-  if (mode === 'diff') {
-    workspace.classList.add('hidden');
-    diffPane.classList.remove('hidden');
-  } else {
-    diffPane.classList.add('hidden');
-    workspace.classList.remove('hidden');
-    workspace.classList.toggle('output-only', mode === 'output');
-    inputPane.classList.toggle('hidden', mode === 'output');
-    outputPane.classList.remove('hidden');
-  }
+  workspace.classList.toggle('output-only', mode === 'output');
+  inputPane.classList.toggle('hidden', mode === 'output');
+  outputPane.classList.remove('hidden');
 }
 
 // ── Line Gutters ────────────────────────────────────────────────────────────
@@ -213,127 +192,6 @@ function renderHighlightedOutput(text: string, isJson: boolean): void {
 
   outputCode.appendChild(frag);
 }
-
-// ── Line-by-Line LCS Diff with "Only show changes" Filter ───────────────────
-function computeLineDiff(before: string, after: string): { lines: DiffLine[]; added: number; removed: number } {
-  const a = before.replace(/\r\n?/g, '\n').split('\n');
-  const b = after.replace(/\r\n?/g, '\n').split('\n');
-
-  if (a.length * b.length > 250000) {
-    const lines: DiffLine[] = [
-      ...a.map((text, idx): DiffLine => ({ type: 'del', oldNum: idx + 1, newNum: null, text })),
-      ...b.map((text, idx): DiffLine => ({ type: 'add', oldNum: null, newNum: idx + 1, text })),
-    ];
-    return { lines, added: b.length, removed: a.length };
-  }
-
-  const m = a.length;
-  const n = b.length;
-  const dp: number[][] = Array.from({ length: m + 1 }, () => new Array<number>(n + 1).fill(0));
-
-  for (let i = m - 1; i >= 0; i--) {
-    for (let j = n - 1; j >= 0; j--) {
-      dp[i][j] = a[i] === b[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
-    }
-  }
-
-  const lines: DiffLine[] = [];
-  let i = 0;
-  let j = 0;
-  let added = 0;
-  let removed = 0;
-
-  while (i < m && j < n) {
-    if (a[i] === b[j]) {
-      lines.push({ type: 'ctx', oldNum: i + 1, newNum: j + 1, text: a[i] });
-      i++;
-      j++;
-    } else if (dp[i + 1][j] >= dp[i][j + 1]) {
-      lines.push({ type: 'del', oldNum: i + 1, newNum: null, text: a[i] });
-      removed++;
-      i++;
-    } else {
-      lines.push({ type: 'add', oldNum: null, newNum: j + 1, text: b[j] });
-      added++;
-      j++;
-    }
-  }
-  while (i < m) {
-    lines.push({ type: 'del', oldNum: i + 1, newNum: null, text: a[i++] });
-    removed++;
-  }
-  while (j < n) {
-    lines.push({ type: 'add', oldNum: null, newNum: j + 1, text: b[j++] });
-    added++;
-  }
-
-  return { lines, added, removed };
-}
-
-function renderDiffDOM(): void {
-  diffBody.innerHTML = '';
-  if (lastDiffLines.length === 0) { return; }
-
-  const onlyChanges = chkOnlyChanges.checked;
-  const contextRadius = 2;
-  const keep = new Set<number>();
-
-  if (onlyChanges) {
-    lastDiffLines.forEach((line, idx) => {
-      if (line.type !== 'ctx') {
-        for (let k = Math.max(0, idx - contextRadius); k <= Math.min(lastDiffLines.length - 1, idx + contextRadius); k++) {
-          keep.add(k);
-        }
-      }
-    });
-  }
-
-  const frag = document.createDocumentFragment();
-  let lastRendered = -1;
-
-  for (let idx = 0; idx < lastDiffLines.length; idx++) {
-    if (onlyChanges && !keep.has(idx)) { continue; }
-    if (onlyChanges && lastRendered !== -1 && idx > lastRendered + 1) {
-      const sep = document.createElement('div');
-      sep.className = 'diff-line sep';
-      sep.textContent = `··· ${idx - lastRendered - 1} unchanged line(s) hidden ···`;
-      frag.appendChild(sep);
-    }
-    const line = lastDiffLines[idx];
-    const row = document.createElement('div');
-    row.className = `diff-line ${line.type}`;
-
-    const oldCol = document.createElement('span');
-    oldCol.className = 'diff-num';
-    oldCol.textContent = line.oldNum !== null ? String(line.oldNum) : '';
-
-    const newCol = document.createElement('span');
-    newCol.className = 'diff-num';
-    newCol.textContent = line.newNum !== null ? String(line.newNum) : '';
-
-    const sign = document.createElement('span');
-    sign.className = 'diff-sign';
-    sign.textContent = line.type === 'add' ? '+' : (line.type === 'del' ? '-' : ' ');
-
-    row.appendChild(oldCol);
-    row.appendChild(newCol);
-    row.appendChild(sign);
-    row.appendChild(document.createTextNode(line.text));
-    frag.appendChild(row);
-    lastRendered = idx;
-  }
-
-  if (onlyChanges && keep.size === 0) {
-    const empty = document.createElement('div');
-    empty.className = 'diff-line sep';
-    empty.textContent = 'No differences — output is identical to input.';
-    frag.appendChild(empty);
-  }
-
-  diffBody.appendChild(frag);
-}
-
-chkOnlyChanges.addEventListener('change', renderDiffDOM);
 
 // ── Helpers ─────────────────────────────────────────────────────────────────
 function describeChanges(sourceVersion: string, target: EggTarget, tagsCount: number): string[] {
@@ -437,8 +295,6 @@ function runConversion(): void {
     outputCode.innerHTML = '';
     updateGutter('', outputGutter);
     outputFileName.textContent = '—';
-    lastDiffLines = [];
-    diffBody.innerHTML = '';
     inspector.classList.add('hidden');
     errorBox.classList.add('hidden');
     warnBox.classList.add('hidden');
@@ -460,13 +316,6 @@ function runConversion(): void {
     updateGutter(currentOutputText, outputGutter);
     outputFileName.textContent = currentOutputName;
 
-    // Diff calculation
-    const diff = computeLineDiff(text, currentOutputText);
-    lastDiffLines = diff.lines;
-    diffStats.textContent = `+${diff.added} / -${diff.removed} lines`;
-    diffFileName.textContent = `${files[activeIndex].name} → ${currentOutputName}`;
-    renderDiffDOM();
-
     // Inspector
     inspector.classList.remove('hidden');
     errorBox.classList.add('hidden');
@@ -478,7 +327,6 @@ function runConversion(): void {
         ? 'chip-amber'
         : (chosenTarget === 'calagopus' ? 'chip-emerald' : 'chip-cyan')
     );
-    badgeDiff.textContent = `+${diff.added} / -${diff.removed}`;
 
     metaStats.innerHTML = '';
     const stats: Array<[string, string]> = [
@@ -531,8 +379,6 @@ function runConversion(): void {
     outputCode.innerHTML = '';
     updateGutter('', outputGutter);
     outputFileName.textContent = '—';
-    lastDiffLines = [];
-    diffBody.innerHTML = '';
     inspector.classList.add('hidden');
     warnBox.classList.add('hidden');
     errorBox.textContent = (err as Error).message;
@@ -670,7 +516,7 @@ segButtons.forEach((btn) => {
 
 viewButtons.forEach((btn) => {
   btn.addEventListener('click', () => {
-    setViewMode(btn.dataset.view as 'split' | 'diff' | 'output');
+    setViewMode(btn.dataset.view === 'output' ? 'output' : 'split');
   });
 });
 

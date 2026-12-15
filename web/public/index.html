@@ -116,7 +116,6 @@
       <div class="wb-right">
         <div class="segmented" role="radiogroup" aria-label="View mode">
           <button class="seg-btn view-btn active" data-view="split" type="button">Split</button>
-          <button class="seg-btn view-btn" data-view="diff" type="button">Diff</button>
           <button class="seg-btn view-btn" data-view="output" type="button">Output</button>
         </div>
         <button id="btnCopy" class="btn btn-secondary" type="button" disabled>Copy</button>
@@ -135,7 +134,6 @@
           <span id="badgeSource" class="chip chip-neutral">—</span>
           <svg class="flow-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
           <span id="badgeTarget" class="chip chip-amber">—</span>
-          <span id="badgeDiff" class="chip chip-emerald">0 changes</span>
         </div>
         <div id="metaStats" class="meta-chips"></div>
       </div>
@@ -175,25 +173,6 @@
           <pre id="outputCode" class="code-pre" tabindex="0"></pre>
         </div>
       </div>
-    </section>
-
-    <!-- Visual Diff View -->
-    <section id="diffPane" class="code-card diff-card hidden">
-      <div class="code-card-head">
-        <div class="code-card-title">
-          <span class="status-dot diff"></span>
-          <span>Changes / Diff</span>
-          <span id="diffStats" class="diff-stats"></span>
-        </div>
-        <div class="diff-head-right">
-          <label class="toggle-check">
-            <input id="chkOnlyChanges" type="checkbox" checked />
-            <span>Only show changes</span>
-          </label>
-          <span id="diffFileName" class="filename-pill">—</span>
-        </div>
-      </div>
-      <div id="diffBody" class="diff-body"></div>
     </section>
   </main>
 
