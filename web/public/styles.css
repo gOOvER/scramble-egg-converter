@@ -175,24 +175,10 @@ input[type="file"] { display: none; }
   border-radius: 10px;
   box-shadow: var(--shadow-sm);
 }
-.brand-text {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-}
 .brand-name {
-  font-size: 1.12rem;
+  font-size: 1.14rem;
   font-weight: 800;
   letter-spacing: -0.025em;
-}
-.brand-tag {
-  font-size: 0.72rem;
-  font-weight: 700;
-  padding: 3px 9px;
-  border-radius: 999px;
-  background: var(--amber-bg);
-  color: var(--amber);
-  border: 1px solid var(--amber-ring);
 }
 .nav-right {
   display: flex;
