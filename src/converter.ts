@@ -234,8 +234,172 @@ function convertLegacyDockerImages(data: Record<string, unknown>): void {
   delete data.field_type;
 }
 
+function normalizeCalagopusStopToString(stop: unknown): string | null {
+  if (stop === null || stop === undefined) { return null; }
+  if (typeof stop === 'string') { return stop; }
+  if (isPlainObject(stop)) {
+    const type = typeof stop.type === 'string' ? stop.type.toLowerCase() : '';
+    const value = typeof stop.value === 'string' ? stop.value : '';
+    if (type === 'signal') {
+      const upper = value.toUpperCase();
+      if (upper === 'SIGINT') { return '^C'; }
+      if (upper === 'SIGKILL') { return '^^C'; }
+      return upper ? `^${upper}` : '^C';
+    }
+    return value || 'stop';
+  }
+  return String(stop);
+}
+
+function normalizeStringToCalagopusStop(stop: unknown): { type: string; value: string | null } {
+  if (isPlainObject(stop) && typeof stop.type === 'string') {
+    return {
+      type: stop.type,
+      value: typeof stop.value === 'string' ? stop.value : null,
+    };
+  }
+  const str = typeof stop === 'string' ? stop.trim() : '';
+  if (!str) {
+    return { type: 'command', value: null };
+  }
+  if (str.startsWith('^')) {
+    const sig = str.slice(1).toUpperCase();
+    if (sig === 'C' || sig === 'SIGINT') {
+      return { type: 'signal', value: 'SIGINT' };
+    }
+    if (sig === 'SIGABRT' || sig === 'SIGTERM' || sig === 'SIGQUIT' || sig === 'SIGKILL') {
+      return { type: 'signal', value: sig };
+    }
+    return { type: 'signal', value: 'SIGKILL' };
+  }
+  return { type: 'command', value: str };
+}
+
+function convertCalagopusFilesToStandard(files: unknown): unknown {
+  if (!isPlainObject(files)) { return files; }
+  const out: Record<string, unknown> = {};
+  for (const [fileName, rawSpec] of Object.entries(files)) {
+    if (!isPlainObject(rawSpec)) {
+      out[fileName] = rawSpec;
+      continue;
+    }
+    if (Array.isArray(rawSpec.replace) && !('find' in rawSpec)) {
+      const find: Record<string, unknown> = {};
+      for (const item of rawSpec.replace) {
+        if (isPlainObject(item) && typeof item.match === 'string') {
+          find[item.match] = item.replace_with ?? '';
+        }
+      }
+      out[fileName] = {
+        parser: rawSpec.parser ?? 'file',
+        find,
+      };
+    } else {
+      out[fileName] = rawSpec;
+    }
+  }
+  return out;
+}
+
+function convertStandardFilesToCalagopus(files: unknown): Record<string, unknown> {
+  const parsed = tryParseJson(files);
+  if (!isPlainObject(parsed)) { return {}; }
+  const out: Record<string, unknown> = {};
+  for (const [fileName, rawSpec] of Object.entries(parsed)) {
+    if (!isPlainObject(rawSpec)) { continue; }
+    if (Array.isArray(rawSpec.replace)) {
+      out[fileName] = {
+        create_new: typeof rawSpec.create_new === 'boolean' ? rawSpec.create_new : (typeof rawSpec.create_file === 'boolean' ? rawSpec.create_file : true),
+        parser: rawSpec.parser ?? 'file',
+        replace: rawSpec.replace,
+      };
+      continue;
+    }
+    const replace: Array<{ match: string; replace_with: unknown }> = [];
+    if (isPlainObject(rawSpec.find)) {
+      for (const [match, val] of Object.entries(rawSpec.find)) {
+        replace.push({ match, replace_with: val });
+      }
+    }
+    out[fileName] = {
+      create_new: typeof rawSpec.create_new === 'boolean' ? rawSpec.create_new : (typeof rawSpec.create_file === 'boolean' ? rawSpec.create_file : true),
+      parser: rawSpec.parser ?? 'file',
+      replace,
+    };
+  }
+  return out;
+}
+
+function normalizeCalagopusInputFields(data: Record<string, unknown>): void {
+  // scripts.installation.content -> scripts.installation.script
+  if (isPlainObject(data.scripts) && isPlainObject(data.scripts.installation)) {
+    const inst = data.scripts.installation as Record<string, unknown>;
+    if (!('script' in inst) && 'content' in inst) {
+      inst.script = inst.content;
+      delete inst.content;
+    }
+  }
+
+  // config.stop object -> string, config.startup.done array -> string, config.files.replace -> find
+  if (isPlainObject(data.config)) {
+    const cfg = data.config as Record<string, unknown>;
+    if (isPlainObject(cfg.stop)) {
+      cfg.stop = normalizeCalagopusStopToString(cfg.stop);
+    }
+    if (isPlainObject(cfg.startup)) {
+      const startupCfg = cfg.startup as Record<string, unknown>;
+      if (Array.isArray(startupCfg.done)) {
+        startupCfg.done = startupCfg.done.length > 0 ? String(startupCfg.done[0]) : '';
+      }
+      delete startupCfg.strip_ansi;
+    }
+    if (isPlainObject(cfg.files)) {
+      cfg.files = convertCalagopusFilesToStandard(cfg.files);
+    }
+    delete cfg.crash_detection;
+  }
+
+  // Strip Calagopus-only top-level flags
+  delete data.force_outgoing_ip;
+  delete data.separate_port;
+
+  // variables[].order -> sort, strip Calagopus-only variable fields
+  if (Array.isArray(data.variables)) {
+    data.variables = (data.variables as unknown[])
+      .filter(isPlainObject)
+      .map(v => {
+        const next: Record<string, unknown> = { ...v };
+        if (!('sort' in next) && typeof next.order === 'number') {
+          next.sort = next.order;
+        }
+        delete next.order;
+        delete next.name_translations;
+        delete next.description_translations;
+        delete next.secret;
+        return next;
+      });
+  }
+}
+
+function isCalagopusEgg(data: Record<string, unknown>): boolean {
+  if (getEggVersion(data) !== null) { return false; }
+  if (isPlainObject(data.scripts) && isPlainObject(data.scripts.installation) && 'content' in data.scripts.installation) {
+    return true;
+  }
+  if (isPlainObject(data.config)) {
+    if (isPlainObject(data.config.stop) && 'type' in data.config.stop) { return true; }
+    if ('crash_detection' in data.config) { return true; }
+  }
+  if ('force_outgoing_ip' in data || 'separate_port' in data) { return true; }
+  if (Array.isArray(data.variables) && data.variables.some(v => isPlainObject(v) && ('order' in v || 'secret' in v || 'name_translations' in v))) {
+    return true;
+  }
+  return false;
+}
+
 function applyV3Transform(input: Record<string, unknown>): string {
   const data = sanitizeAndNormalize(input) as Record<string, unknown>;
+  normalizeCalagopusInputFields(data);
 
   // Standard Pelican Panel comment (replace Pterodactyl comment if present)
   if (
@@ -446,7 +610,7 @@ function stringifyPteroConfigBlock(
   return JSON.stringify(parsed, null, 4);
 }
 
-export type EggTarget = 'pelican-v3' | 'ptero-v2' | 'ptero-v1';
+export type EggTarget = 'pelican-v3' | 'ptero-v2' | 'ptero-v1' | 'calagopus';
 
 export interface PterodactylOptions {
   /** 'v2' includes Pterodactyl v2 native `tags`; 'v1' omits `tags` for strict legacy v1 exports. */
@@ -479,6 +643,7 @@ function applyPterodactylTransform(
 ): string {
   const pteroVersion = options.pteroVersion ?? 'v2';
   const ptero = sanitizeAndNormalize(input) as Record<string, unknown>;
+  normalizeCalagopusInputFields(ptero);
 
   // Standard Pterodactyl comment (identical in v1 and v2 ExportEgg.php)
   ptero._comment = 'DO NOT EDIT: FILE GENERATED AUTOMATICALLY BY PTERODACTYL PANEL - PTERODACTYL.IO';
@@ -654,6 +819,130 @@ export function convertJsonToPterodactyl(
   return applyPterodactylTransform(data, options);
 }
 
+/**
+ * Converts any Pelican, Pterodactyl, or Calagopus egg into native Calagopus `ExportedNestEgg` JSON.
+ */
+function applyCalagopusTransform(input: Record<string, unknown>): string {
+  const data = sanitizeAndNormalize(input) as Record<string, unknown>;
+  convertLegacyDockerImages(data);
+
+  // startup_commands: IndexMap<string, string>
+  let startupCommands: Record<string, string> = {};
+  if (isPlainObject(data.startup_commands) && Object.keys(data.startup_commands).length > 0) {
+    for (const [k, v] of Object.entries(data.startup_commands)) {
+      if (v !== null && v !== undefined && String(v).trim().length > 0) {
+        startupCommands[k] = String(v);
+      }
+    }
+  } else if (typeof data.startup === 'string' && data.startup.trim().length > 0) {
+    startupCommands = { Default: data.startup };
+  }
+
+  // config
+  const rawCfg = isPlainObject(data.config) ? data.config : {};
+  const rawStartup = tryParseJson(rawCfg.startup);
+  let startupDone: string[] = [];
+  let stripAnsi = false;
+  if (isPlainObject(rawStartup)) {
+    if (Array.isArray(rawStartup.done)) {
+      startupDone = rawStartup.done.map(String).filter(Boolean);
+    } else if (typeof rawStartup.done === 'string' && rawStartup.done.trim().length > 0) {
+      startupDone = [rawStartup.done];
+    }
+    stripAnsi = Boolean(rawStartup.strip_ansi);
+  }
+
+  const calagopusConfig: Record<string, unknown> = {
+    files: convertStandardFilesToCalagopus(rawCfg.files),
+    startup: {
+      done: startupDone,
+      strip_ansi: stripAnsi,
+    },
+    stop: normalizeStringToCalagopusStop(rawCfg.stop),
+  };
+  if (isPlainObject(rawCfg.crash_detection) && Object.keys(rawCfg.crash_detection).length > 0) {
+    calagopusConfig.crash_detection = rawCfg.crash_detection;
+  }
+
+  // scripts.installation
+  const rawInst = isPlainObject(data.scripts) && isPlainObject(data.scripts.installation)
+    ? data.scripts.installation as Record<string, unknown>
+    : {};
+  const scripts = {
+    installation: {
+      container: typeof rawInst.container === 'string' ? rawInst.container : '',
+      entrypoint: typeof rawInst.entrypoint === 'string' ? rawInst.entrypoint : 'ash',
+      content: typeof rawInst.content === 'string'
+        ? rawInst.content
+        : (typeof rawInst.script === 'string' ? rawInst.script : ''),
+    },
+  };
+
+  // docker_images
+  const dockerImages: Record<string, string> = {};
+  if (isPlainObject(data.docker_images)) {
+    for (const [label, img] of Object.entries(data.docker_images)) {
+      if (typeof img === 'string' && img.trim().length > 0) {
+        dockerImages[label] = img;
+      }
+    }
+  }
+
+  // variables
+  const variables = Array.isArray(data.variables)
+    ? (data.variables as unknown[]).filter(isPlainObject).map((v, idx) => {
+        const order = typeof v.order === 'number'
+          ? v.order
+          : (typeof v.sort === 'number' ? v.sort : idx + 1);
+        const rules = Array.isArray(v.rules)
+          ? v.rules.map(r => String(r).trim()).filter(Boolean)
+          : (typeof v.rules === 'string' ? v.rules.split('|').map(r => r.trim()).filter(Boolean) : []);
+
+        return {
+          name: String(v.name ?? ''),
+          name_translations: isPlainObject(v.name_translations) ? v.name_translations : {},
+          description: typeof v.description === 'string' ? v.description : null,
+          description_translations: isPlainObject(v.description_translations) ? v.description_translations : {},
+          order,
+          env_variable: String(v.env_variable ?? ''),
+          default_value: v.default_value === null || v.default_value === undefined ? null : String(v.default_value),
+          user_viewable: Boolean(v.user_viewable),
+          user_editable: Boolean(v.user_editable),
+          secret: Boolean(v.secret),
+          rules,
+        };
+      })
+    : [];
+
+  const exported: Record<string, unknown> = {};
+  if (typeof data.uuid === 'string' && data.uuid.trim().length > 0) {
+    exported.uuid = data.uuid;
+  }
+  exported.author = String(data.author ?? '');
+  exported.name = String(data.name ?? '');
+  exported.description = typeof data.description === 'string' ? data.description : null;
+  exported.config = calagopusConfig;
+  exported.scripts = scripts;
+  exported.startup_commands = startupCommands;
+  exported.force_outgoing_ip = Boolean(data.force_outgoing_ip);
+  exported.separate_port = Boolean(data.separate_port);
+  exported.features = normalizeStringList(data.features, true);
+  exported.docker_images = dockerImages;
+  exported.file_denylist = normalizeStringList(data.file_denylist, true);
+  exported.variables = variables;
+
+  return JSON.stringify(exported, null, 4) + '\n';
+}
+
+export function convertToCalagopus(text: string): string {
+  const trimmed = text.trim();
+  const data = trimmed.startsWith('{') ? parseJsonSafe(trimmed) : parseYamlSafe(trimmed);
+  if (!isPelicanEgg(data)) {
+    throw new Error('Not a valid Pelican, Pterodactyl, or Calagopus egg file.');
+  }
+  return applyCalagopusTransform(data);
+}
+
 function collectWarnings(data: Record<string, unknown>, target: EggTarget): string[] {
   const warnings: string[] = [];
 
@@ -701,12 +990,14 @@ export function detectEggFormat(text: string): DetectedEggInfo {
     throw new Error('Not a valid Pelican or Pterodactyl egg (missing name, author, or startup/scripts).');
   }
 
-  const version = getEggVersion(data) ?? (isJson ? 'PTDL_v2' : 'PLCN_v2');
+  const version = isCalagopusEgg(data)
+    ? 'Calagopus'
+    : (getEggVersion(data) ?? (isJson ? 'PTDL_v2' : 'PLCN_v2'));
   let recommendedTarget: EggTarget;
 
   if (version === 'PLCN_v3') {
     recommendedTarget = 'ptero-v2';
-  } else if (version === 'PLCN_v2' || version === 'PLCN_v1' || version === 'PTDL_v1' || version === 'PTDL_v2') {
+  } else if (version === 'Calagopus' || version === 'PLCN_v2' || version === 'PLCN_v1' || version === 'PTDL_v1' || version === 'PTDL_v2') {
     recommendedTarget = 'pelican-v3';
   } else {
     recommendedTarget = isJson ? 'pelican-v3' : 'ptero-v2';
@@ -749,8 +1040,10 @@ export function convertEgg(text: string, target?: EggTarget): ConvertResult {
     result = applyV3Transform(data);
   } else if (resolvedTarget === 'ptero-v2') {
     result = applyPterodactylTransform(data, { pteroVersion: 'v2' });
-  } else {
+  } else if (resolvedTarget === 'ptero-v1') {
     result = applyPterodactylTransform(data, { pteroVersion: 'v1' });
+  } else {
+    result = applyCalagopusTransform(data);
   }
 
   return {

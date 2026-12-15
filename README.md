@@ -3,7 +3,7 @@
 
   # EggScramble (`eggscramble.dev`)
 
-  **Instant Pelican (`PLCN_v1/v2/v3`) & Pterodactyl v1/v2 (`PTDL_v2`) Egg Converter — Web App & VS Code Extension**
+  **Instant Pelican (`PLCN_v1/v2/v3`), Pterodactyl v1/v2 (`PTDL_v2`) & Calagopus Egg Converter — Web App & VS Code Extension**
 
   [![CI & Build](https://github.com/gOOvER/scramble-egg-converter/actions/workflows/ci.yml/badge.svg)](https://github.com/gOOvER/scramble-egg-converter/actions/workflows/ci.yml)
   [![Live App](https://img.shields.io/badge/Live-eggscramble.dev-f59e0b?logo=cloudflarepages&logoColor=white)](https://eggscramble.dev)
@@ -69,7 +69,8 @@ All format differences for **both Pterodactyl v1 and Pterodactyl v2 (`release/v2
 |---|---|---|
 | `Scramble Egg: Convert to Pelican YAML (PLCN_v3)` | JSON Egg → `PLCN_v3` YAML | `.json` files |
 | `Scramble Egg: Upgrade to PLCN_v3` | YAML Egg → `PLCN_v3` YAML (in-place) | `.yaml` / `.yml` files |
-| `Scramble Egg: Convert to Pterodactyl JSON (PTDL_v2)` | Pelican/Pterodactyl Egg → `PTDL_v2` JSON (v1 & v2) | `.yaml` / `.yml` / `.json` files |
+| `Scramble Egg: Convert to Pterodactyl JSON (PTDL_v2)` | Pelican/Pterodactyl/Calagopus Egg → `PTDL_v2` JSON (v1 & v2) | `.yaml` / `.yml` / `.json` files |
+| `Scramble Egg: Convert to Calagopus JSON` | Pelican/Pterodactyl Egg → native Calagopus `ExportedNestEgg` JSON | `.yaml` / `.yml` / `.json` files |
 | `Scramble Egg: Convert All JSON Egg Files to PLCN_v3` | Batch conversion of all JSON Eggs | Command Palette |
 | `Scramble Egg: Upgrade All YAML Egg Files to PLCN_v3` | Batch upgrade of all YAML Eggs | Command Palette |
 
@@ -81,6 +82,7 @@ All format differences for **both Pterodactyl v1 and Pterodactyl v2 (`release/v2
 | `PLCN_v2` | `.yaml` / `.yml` | `PLCN_v2` | `startup` | YAML blocks |
 | `PLCN_v3` | `.yaml` / `.yml` | `PLCN_v3` | `startup_commands: {Default: "..."}` | YAML blocks |
 | `PTDL_v2` (v1 & v2) | `.json` | `PTDL_v2` | `startup` | Stringified JSON |
+| `Calagopus` (`ExportedNestEgg`) | `.json` | *(none)* | `startup_commands` | `create_new` + `replace[]`, `stop` object, `done[]`, `content` |
 
 ## Development & Testing
 

@@ -9,6 +9,7 @@ import {
   convertJsonToPterodactyl,
   detectEggFormat,
   convertEgg,
+  convertToCalagopus,
 } from '../converter';
 
 const SAMPLE_PTDL_V2_JSON = JSON.stringify({
@@ -355,5 +356,51 @@ config:
     assert.strictEqual(detectedPtero.syntax, 'json');
     assert.strictEqual(detectedPtero.version, 'PTDL_v2');
     assert.strictEqual(detectedPtero.recommendedTarget, 'pelican-v3');
+  });
+
+  test('Calagopus ExportedNestEgg conversion and round-trip back to Pelican & Pterodactyl v2', () => {
+    const calaJson = convertToCalagopus(SAMPLE_PLCN_V3_YAML);
+    const cala = JSON.parse(calaJson) as Record<string, unknown>;
+
+    assert.strictEqual('meta' in cala, false);
+    assert.strictEqual(cala.name, 'PaperMC');
+    assert.strictEqual(cala.force_outgoing_ip, false);
+    assert.strictEqual(cala.separate_port, false);
+
+    // scripts.installation.content (not script)
+    const inst = (cala.scripts as Record<string, Record<string, unknown>>).installation;
+    assert.ok(typeof inst.content === 'string' && inst.content.includes('Installing...'));
+    assert.strictEqual('script' in inst, false);
+
+    // config.stop object & config.startup.done array & config.files.replace
+    const cfg = cala.config as Record<string, unknown>;
+    assert.deepStrictEqual(cfg.stop, { type: 'command', value: 'stop' });
+    assert.deepStrictEqual(cfg.startup, { done: ['For help, type'], strip_ansi: false });
+    const filesCfg = cfg.files as Record<string, Record<string, unknown>>;
+    assert.strictEqual(filesCfg['server.properties'].create_new, true);
+    assert.ok(Array.isArray(filesCfg['server.properties'].replace));
+
+    // variables[].order & secret & translations
+    const vars = cala.variables as Record<string, unknown>[];
+    assert.strictEqual(vars[0].order, 2);
+    assert.strictEqual(vars[0].secret, false);
+    assert.deepStrictEqual(vars[0].name_translations, {});
+
+    // Auto-detect Calagopus and convert back to Pelican PLCN_v3 & Pterodactyl v2
+    const detected = detectEggFormat(calaJson);
+    assert.strictEqual(detected.version, 'Calagopus');
+    assert.strictEqual(detected.recommendedTarget, 'pelican-v3');
+
+    const backToPelican = convertEgg(calaJson, 'pelican-v3');
+    const pelicanParsed = yaml.load(backToPelican.result, { schema: yaml.CORE_SCHEMA }) as Record<string, unknown>;
+    assert.strictEqual((pelicanParsed.meta as Record<string, unknown>).version, 'PLCN_v3');
+    assert.strictEqual((pelicanParsed.config as Record<string, unknown>).stop, 'stop');
+    const pInst = (pelicanParsed.scripts as Record<string, Record<string, unknown>>).installation;
+    assert.ok(typeof pInst.script === 'string' && pInst.script.includes('Installing...'));
+
+    const backToPtero = convertEgg(calaJson, 'ptero-v2');
+    const pteroParsed = JSON.parse(backToPtero.result) as Record<string, unknown>;
+    assert.strictEqual((pteroParsed.meta as Record<string, unknown>).version, 'PTDL_v2');
+    assert.strictEqual((pteroParsed.config as Record<string, unknown>).stop, 'stop');
   });
 });

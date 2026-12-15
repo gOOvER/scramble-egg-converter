@@ -343,12 +343,25 @@ function describeChanges(sourceVersion: string, target: EggTarget, tagsCount: nu
       items.push(`meta.version: ${sourceVersion} → PLCN_v3`);
       items.push('startup → startup_commands.Default');
     }
+    if (sourceVersion === 'Calagopus') {
+      items.push('scripts.installation.content → script');
+      items.push('config.stop object → string, files.replace → find');
+    }
     items.push('config.files: Pterodactyl → Pelican paths');
     items.push('variables: rules[] array, removed field_type');
     items.push('YAML: LF line endings & {  } empty mappings');
+  } else if (target === 'calagopus') {
+    items.push(`${sourceVersion} → Calagopus ExportedNestEgg JSON`);
+    items.push('scripts.installation.script → content');
+    items.push('config.stop → { type, value }, startup.done → string[]');
+    items.push('config.files.find → create_new + replace[]');
+    items.push('variables: sort → order, added secret & translations');
   } else {
     items.push(`meta.version: ${sourceVersion} → PTDL_v2`);
     items.push('startup_commands → startup');
+    if (sourceVersion === 'Calagopus') {
+      items.push('scripts.installation.content → script, config.stop → string');
+    }
     items.push('config.*: JSON-stringified + reverse paths');
     items.push('variables: pipe rules + strict v2 types');
     items.push('removed uuid & icon');
@@ -364,9 +377,12 @@ function describeChanges(sourceVersion: string, target: EggTarget, tagsCount: nu
 function buildOutputFilename(sourceName: string, target: EggTarget): string {
   const base = sourceName.replace(/\.(json|ya?ml)$/i, '');
   if (target === 'pelican-v3') {
-    return `${base.replace(/^egg-ptero-/i, 'egg-pelican-')}.yaml`;
+    return `${base.replace(/^egg-(ptero|calagopus)-/i, 'egg-pelican-')}.yaml`;
   }
-  return `${base.replace(/^egg-pelican-/i, 'egg-ptero-')}.json`;
+  if (target === 'calagopus') {
+    return `${base.replace(/^egg-(pelican|ptero)-/i, 'egg-calagopus-')}.json`;
+  }
+  return `${base.replace(/^egg-(pelican|calagopus)-/i, 'egg-ptero-')}.json`;
 }
 
 function targetLabel(target: EggTarget): string {
@@ -377,6 +393,8 @@ function targetLabel(target: EggTarget): string {
       return 'Pterodactyl v2 (.json)';
     case 'ptero-v1':
       return 'Pterodactyl v1 (.json)';
+    case 'calagopus':
+      return 'Calagopus (.json)';
   }
 }
 
@@ -455,7 +473,11 @@ function runConversion(): void {
 
     badgeSource.textContent = `${detected.version} (${detected.syntax.toUpperCase()})`;
     badgeTarget.textContent = targetLabel(chosenTarget);
-    badgeTarget.className = 'chip ' + (chosenTarget === 'pelican-v3' ? 'chip-amber' : 'chip-cyan');
+    badgeTarget.className = 'chip ' + (
+      chosenTarget === 'pelican-v3'
+        ? 'chip-amber'
+        : (chosenTarget === 'calagopus' ? 'chip-emerald' : 'chip-cyan')
+    );
     badgeDiff.textContent = `+${diff.added} / -${diff.removed}`;
 
     metaStats.innerHTML = '';

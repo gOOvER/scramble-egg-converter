@@ -5,6 +5,7 @@ import {
   upgradeYamlToV3,
   convertYamlToPterodactyl,
   convertJsonToPterodactyl,
+  convertToCalagopus,
   isPelicanEgg,
 } from './converter';
 
@@ -156,6 +157,57 @@ export function activate(context: vscode.ExtensionContext) {
         await vscode.window.showTextDocument(outUri);
         vscode.window.showInformationMessage(
           `Created ${path.basename(outUri.fsPath)} (Pterodactyl PTDL_v2).`
+        );
+      } catch (err) {
+        vscode.window.showErrorMessage(`Conversion failed: ${(err as Error).message}`);
+      }
+    })
+  );
+
+  // Convert any egg (Pelican, Pterodactyl, or Calagopus) to Calagopus JSON
+  context.subscriptions.push(
+    vscode.commands.registerCommand('scrambleEgg.toCalagopus', async (uri?: vscode.Uri) => {
+      const fileUri = uri ?? vscode.window.activeTextEditor?.document.uri;
+      if (!fileUri) {
+        vscode.window.showErrorMessage('No file selected.');
+        return;
+      }
+
+      const ext = path.extname(fileUri.fsPath).toLowerCase();
+      if (ext !== '.json' && ext !== '.yaml' && ext !== '.yml') {
+        vscode.window.showErrorMessage('Selected file must be a .yaml, .yml, or .json file.');
+        return;
+      }
+
+      try {
+        const text = await readTextFileSafe(fileUri);
+        const jsonText = convertToCalagopus(text);
+
+        let outUri: vscode.Uri;
+        if (ext === '.json') {
+          const choice = await vscode.window.showWarningMessage(
+            `Overwrite ${path.basename(fileUri.fsPath)} with Calagopus ExportedNestEgg JSON?`,
+            { modal: true },
+            'Overwrite'
+          );
+          if (choice !== 'Overwrite') { return; }
+          outUri = fileUri;
+        } else {
+          outUri = fileUri.with({ path: fileUri.path.replace(/\.(yaml|yml)$/i, '.json') });
+          if (await fileExists(outUri)) {
+            const overwrite = await vscode.window.showWarningMessage(
+              `${path.basename(outUri.fsPath)} already exists. Overwrite?`,
+              { modal: true },
+              'Overwrite'
+            );
+            if (overwrite !== 'Overwrite') { return; }
+          }
+        }
+
+        await vscode.workspace.fs.writeFile(outUri, Buffer.from(jsonText, 'utf-8'));
+        await vscode.window.showTextDocument(outUri);
+        vscode.window.showInformationMessage(
+          `Created ${path.basename(outUri.fsPath)} (Calagopus JSON).`
         );
       } catch (err) {
         vscode.window.showErrorMessage(`Conversion failed: ${(err as Error).message}`);

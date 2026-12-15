@@ -19,6 +19,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Support for `.yml` files alongside `.yaml` across all commands and context menus.
 - New Command Palette command: **Scramble Egg: Upgrade All YAML Egg Files to PLCN_v3** (`scrambleEgg.upgradeAllYaml`).
 - Comprehensive unit test suite (`src/test/converter.test.ts`, runnable via `npm run test:unit`).
+- **Calagopus Panel (`calagopus/panel`) full bidirectional support:**
+  - Auto-detection of native Calagopus `ExportedNestEgg` JSON files and seamless conversion to Pelican `PLCN_v3` & Pterodactyl v1/v2 (`scripts.installation.content` ↔ `script`, structured `config.stop` `{ type, value }` ↔ string, `config.startup.done[]` ↔ string, `config.files.*.replace[]` ↔ `find`, `variables[].order` ↔ `sort`).
+  - New **Calagopus** export target in the `eggscramble.dev` Web UI and new VS Code command `scrambleEgg.toCalagopus`.
 - **EggScramble Brand Assets:** Added custom vector & PNG logo (`.github/assets/logo.svg`, `.github/assets/logo.png`, `web/public/logo.png`) and Social Preview Banner (`.github/assets/social-banner.png`, `1280×640`) for GitHub, OpenGraph, and `eggscramble.dev`.
 - **Cloudflare Pages Studio Web App (`eggscramble.dev`)** in `web/` (`npm run build:web` → `web/dist`): Two-state Studio UI (inviting Hero Dropzone + full-window Drag & Drop / global `Ctrl+V` paste → active Studio Workbench) with syntax-highlighted JSON/YAML output, line-by-line Diff View with *"Only show changes"* filter, live Transformation Summary & Compatibility Inspector, Pterodactyl v2 vs v1 toggle, crisp Light Mode + balanced Midnight-Slate Dark Mode, and strict `_headers` CSP.
 - **AGPL-3.0 License compliance:** Added verbatim `LICENSE` (GNU AGPL-3.0) from upstream `redthirten/scramble-egg-converter`, updated `package.json`, `README.md`, and prominent source-code/attribution footer on `eggscramble.dev` (AGPL-3.0 §5(a) & §13).

@@ -49,6 +49,11 @@
         "command": "scrambleEgg.toPterodactyl",
         "title": "Convert to Pterodactyl JSON (PTDL_v2)",
         "category": "Scramble Egg"
+      },
+      {
+        "command": "scrambleEgg.toCalagopus",
+        "title": "Convert to Calagopus JSON",
+        "category": "Scramble Egg"
       }
     ],
     "menus": {
@@ -67,6 +72,11 @@
           "command": "scrambleEgg.toPterodactyl",
           "when": "resourceExtname == .yaml || resourceExtname == .yml || resourceExtname == .json",
           "group": "scrambleEgg@3"
+        },
+        {
+          "command": "scrambleEgg.toCalagopus",
+          "when": "resourceExtname == .yaml || resourceExtname == .yml || resourceExtname == .json",
+          "group": "scrambleEgg@4"
         }
       ],
       "editor/context": [
@@ -84,6 +94,11 @@
           "command": "scrambleEgg.toPterodactyl",
           "when": "resourceExtname == .yaml || resourceExtname == .yml || resourceExtname == .json",
           "group": "scrambleEgg@3"
+        },
+        {
+          "command": "scrambleEgg.toCalagopus",
+          "when": "resourceExtname == .yaml || resourceExtname == .yml || resourceExtname == .json",
+          "group": "scrambleEgg@4"
         }
       ],
       "commandPalette": [
@@ -103,6 +118,10 @@
         },
         {
           "command": "scrambleEgg.toPterodactyl",
+          "when": "resourceExtname == .yaml || resourceExtname == .yml || resourceExtname == .json"
+        },
+        {
+          "command": "scrambleEgg.toCalagopus",
           "when": "resourceExtname == .yaml || resourceExtname == .yml || resourceExtname == .json"
         }
       ]

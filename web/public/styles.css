@@ -473,6 +473,11 @@ input[type="file"] { display: none; }
   color: var(--cyan);
   border-color: var(--cyan-ring);
 }
+.seg-btn.active[data-target="calagopus"] {
+  background: var(--emerald-bg);
+  color: var(--emerald);
+  border-color: var(--emerald);
+}
 
 /* File Tabs */
 .file-tabs {

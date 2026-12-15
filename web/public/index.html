@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>EggScramble — Pelican PLCN_v3 &amp; Pterodactyl v1/v2 Egg Converter</title>
-  <meta name="description" content="Instant, 100% client-side Egg converter for Pelican Panel (PLCN_v1/v2/v3) and Pterodactyl Panel v1 &amp; v2 (PTDL_v1/v2). Auto-detects format, highlights diffs, and validates compatibility." />
+  <title>EggScramble — Pelican, Pterodactyl v1/v2 &amp; Calagopus Egg Converter</title>
+  <meta name="description" content="Instant, 100% client-side Egg converter for Pelican Panel (PLCN_v1/v2/v3), Pterodactyl Panel v1 &amp; v2 (PTDL_v1/v2), and Calagopus Panel. Auto-detects format, highlights diffs, and validates compatibility." />
   <link rel="canonical" href="https://eggscramble.dev/" />
   <link rel="icon" type="image/png" href="/logo.png" />
   <link rel="apple-touch-icon" href="/logo.png" />
@@ -57,8 +57,8 @@
   <main id="heroView" class="hero">
     <div class="hero-header">
       <img src="/logo.png" alt="EggScramble" class="hero-logo" />
-      <h1>Convert Pelican &amp; Pterodactyl Eggs<br /><span>in one drop.</span></h1>
-      <p>Automatic format detection, instant conversion between <strong>Pelican PLCN_v3</strong> and <strong>Pterodactyl v1 / v2 (PTDL_v2)</strong>, live diff inspection, and strict schema validation — 100% in your browser.</p>
+      <h1>Convert Pelican, Pterodactyl &amp; Calagopus Eggs<br /><span>in one drop.</span></h1>
+      <p>Automatic format detection, instant conversion between <strong>Pelican PLCN_v3</strong>, <strong>Pterodactyl v1 / v2 (PTDL_v2)</strong>, and <strong>Calagopus</strong>, live diff inspection, and strict schema validation — 100% in your browser.</p>
     </div>
 
     <div id="heroDropzone" class="dropzone" role="button" tabindex="0" aria-label="Drop egg files or click to browse">
@@ -85,9 +85,9 @@
         <p>Supports Pterodactyl v2 native <code>tags</code>, strict <code>EggImportData</code> types, reverse path mapping, and legacy v1 mode.</p>
       </div>
       <div class="feature-card">
-        <div class="feature-badge emerald">Zero Guesswork</div>
-        <h3>Auto-Detect &amp; Live Diff</h3>
-        <p>Detects your source schema instantly, highlights every changed line, and flags compatibility issues before you import.</p>
+        <div class="feature-badge emerald">Calagopus Panel</div>
+        <h3>Native Rust Panel Format</h3>
+        <p>Converts <code>scripts.installation.content</code>, structured <code>config.stop</code>, <code>startup.done[]</code>, <code>files[].replace</code>, and <code>variables[].order</code> in both directions.</p>
       </div>
     </div>
   </main>
@@ -109,6 +109,7 @@
           <button class="seg-btn" data-target="pelican-v3" type="button">Pelican PLCN_v3</button>
           <button class="seg-btn" data-target="ptero-v2" type="button">Pterodactyl v2</button>
           <button class="seg-btn" data-target="ptero-v1" type="button">Pterodactyl v1</button>
+          <button class="seg-btn" data-target="calagopus" type="button">Calagopus</button>
         </div>
       </div>
 
