@@ -217,7 +217,14 @@
       </div>
       <p class="modal-desc">Automate Egg conversions in CI/CD pipelines, Discord bots, or shell scripts via Cloudflare Pages Functions:</p>
       <div class="api-block">
-        <div class="api-block-title">Convert Egg (<code>POST /api/convert</code>)</div>
+        <div class="api-block-title">Raw File POST (<code>POST /api/convert?target=...&amp;raw=1</code>)</div>
+        <pre class="api-code">curl -X POST "https://eggscramble.dev/api/convert?target=pelican-v3&amp;raw=1" \
+  -H "Content-Type: text/plain" \
+  --data-binary @egg.json -o egg.yaml</pre>
+        <div class="api-note">Accepts raw <code>.json</code> or <code>.yaml</code> files directly and returns the converted file as plain YAML/JSON.</div>
+      </div>
+      <div class="api-block">
+        <div class="api-block-title">JSON Envelope (<code>POST /api/convert</code>)</div>
         <pre class="api-code">curl -X POST https://eggscramble.dev/api/convert \
   -H "Content-Type: application/json" \
   -d '{"target":"pelican-v3","content":"..."}'</pre>
