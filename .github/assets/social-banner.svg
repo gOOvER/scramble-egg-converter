@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 640" width="1280" height="640" fill="none">
+  <defs>
+    <linearGradient id="bannerBg" x1="0" y1="0" x2="1280" y2="640" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0b1120"/>
+      <stop offset="55%" stop-color="#131c31"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+    <radialGradient id="bAmber" cx="22%" cy="46%" r="42%">
+      <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#f59e0b" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="bCyan" cx="80%" cy="55%" r="46%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="amberGrad" x1="120" y1="88" x2="310" y2="330" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fde047"/>
+      <stop offset="48%" stop-color="#f59e0b"/>
+      <stop offset="100%" stop-color="#ea580c"/>
+    </linearGradient>
+    <linearGradient id="cyanGrad" x1="210" y1="210" x2="395" y2="430" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#7dd3fc"/>
+      <stop offset="50%" stop-color="#0ea5e9"/>
+      <stop offset="100%" stop-color="#0369a1"/>
+    </linearGradient>
+    <clipPath id="eggClip">
+      <path d="M256 76 C174 76 116 206 116 306 C116 388 176 436 256 436 C336 436 396 388 396 306 C396 206 338 76 256 76 Z"/>
+    </clipPath>
+    <pattern id="grid" width="48" height="48" patternUnits="userSpaceOnUse">
+      <path d="M 48 0 L 0 0 0 48" fill="none" stroke="rgba(148,163,184,0.06)" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <rect width="1280" height="640" fill="url(#bannerBg)"/>
+  <rect width="1280" height="640" fill="url(#grid)"/>
+  <rect width="1280" height="640" fill="url(#bAmber)"/>
+  <rect width="1280" height="640" fill="url(#bCyan)"/>
+
+  <!-- Logo Icon on Left -->
+  <g transform="translate(116, 152) scale(0.66)">
+    <rect x="16" y="16" width="480" height="480" rx="112" fill="#0f172a" stroke="rgba(255,255,255,0.14)" stroke-width="5"/>
+    <g clip-path="url(#eggClip)">
+      <path d="M90 60 H420 V218 L322 288 L266 232 L188 310 L90 248 Z" fill="url(#amberGrad)"/>
+      <path d="M90 278 L188 340 L266 262 L322 318 L420 248 V450 H90 Z" fill="url(#cyanGrad)"/>
+    </g>
+    <path d="M256 76 C174 76 116 206 116 306 C116 388 176 436 256 436 C336 436 396 388 396 306 C396 206 338 76 256 76 Z"
+          stroke="rgba(255,255,255,0.24)" stroke-width="5" fill="none"/>
+    <ellipse cx="206" cy="168" rx="22" ry="44" transform="rotate(-18 206 168)" fill="rgba(255,255,255,0.24)"/>
+  </g>
+
+  <!-- Typography on Right -->
+  <g transform="translate(500, 215)">
+    <rect x="0" y="-44" width="186" height="36" rx="18" fill="rgba(245,158,11,0.16)" stroke="rgba(251,191,36,0.45)" stroke-width="1.5"/>
+    <text x="93" y="-20" text-anchor="middle" fill="#fbbf24" font-family="Segoe UI, Inter, sans-serif" font-size="18" font-weight="700">eggscramble.dev</text>
+
+    <text x="0" y="72" fill="#f8fafc" font-family="Segoe UI, Inter, sans-serif" font-size="82" font-weight="800" letter-spacing="-2">EggScramble</text>
+    <text x="2" y="132" fill="#cbd5e1" font-family="Segoe UI, Inter, sans-serif" font-size="28" font-weight="500">Pelican PLCN_v3 &amp; Pterodactyl v1/v2 Egg Converter</text>
+
+    <!-- Feature Pills -->
+    <g transform="translate(0, 174)">
+      <rect x="0" y="0" width="178" height="40" rx="10" fill="rgba(245,158,11,0.14)" stroke="rgba(245,158,11,0.35)"/>
+      <text x="89" y="26" text-anchor="middle" fill="#fbbf24" font-family="Segoe UI, Inter, sans-serif" font-size="17" font-weight="600">Pelican PLCN_v3</text>
+
+      <rect x="194" y="0" width="214" height="40" rx="10" fill="rgba(56,189,248,0.14)" stroke="rgba(56,189,248,0.35)"/>
+      <text x="301" y="26" text-anchor="middle" fill="#38bdf8" font-family="Segoe UI, Inter, sans-serif" font-size="17" font-weight="600">Pterodactyl v1 &amp; v2</text>
+
+      <rect x="424" y="0" width="194" height="40" rx="10" fill="rgba(16,185,129,0.14)" stroke="rgba(16,185,129,0.35)"/>
+      <text x="521" y="26" text-anchor="middle" fill="#34d399" font-family="Segoe UI, Inter, sans-serif" font-size="17" font-weight="600">100% Client-Side</text>
+    </g>
+  </g>
+</svg>

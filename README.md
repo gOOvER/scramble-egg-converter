@@ -1,4 +1,15 @@
-# 🍳 EggScramble (`eggscramble.dev`)
+<div align="center">
+  <img src=".github/assets/social-banner.png" alt="EggScramble Banner" width="100%" />
+
+  # EggScramble (`eggscramble.dev`)
+
+  **Instant Pelican (`PLCN_v1/v2/v3`) & Pterodactyl v1/v2 (`PTDL_v2`) Egg Converter — Web App & VS Code Extension**
+
+  [![CI & Build](https://github.com/gOOvER/scramble-egg-converter/actions/workflows/ci.yml/badge.svg)](https://github.com/gOOvER/scramble-egg-converter/actions/workflows/ci.yml)
+  [![Live App](https://img.shields.io/badge/Live-eggscramble.dev-f59e0b?logo=cloudflarepages&logoColor=white)](https://eggscramble.dev)
+  [![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL--3.0-blue.svg)](LICENSE)
+  [![Support](https://img.shields.io/badge/Support-donate.goover.dev-ff69b4?logo=ko-fi&logoColor=white)](https://donate.goover.dev)
+</div>
 
 A VS Code extension and 100% client-side Cloudflare Pages Web App ([eggscramble.dev](https://eggscramble.dev)) for converting [Pelican Panel](https://pelican.dev) (`PLCN_v1` / `PLCN_v2` / `PLCN_v3`) and [Pterodactyl Panel](https://pterodactyl.io) v1 & v2 (`PTDL_v1` / `PTDL_v2`) Egg files between YAML and JSON formats.
 

@@ -4,121 +4,202 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>EggScramble — Pelican PLCN_v3 &amp; Pterodactyl v1/v2 Egg Converter</title>
-  <meta name="description" content="Instant, 100% client-side Egg converter for Pelican Panel (PLCN_v1/v2/v3) and Pterodactyl Panel v1 &amp; v2 (PTDL_v1/v2). Auto-detects format, highlights changes, and validates compatibility." />
+  <meta name="description" content="Instant, 100% client-side Egg converter for Pelican Panel (PLCN_v1/v2/v3) and Pterodactyl Panel v1 &amp; v2 (PTDL_v1/v2). Auto-detects format, highlights diffs, and validates compatibility." />
   <link rel="canonical" href="https://eggscramble.dev/" />
-  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="icon" type="image/png" href="/logo.png" />
+  <link rel="apple-touch-icon" href="/logo.png" />
   <meta property="og:title" content="EggScramble — Pelican &amp; Pterodactyl Egg Converter" />
   <meta property="og:description" content="Convert Pelican (PLCN_v3) and Pterodactyl v1/v2 (PTDL_v2) Eggs instantly in your browser." />
   <meta property="og:url" content="https://eggscramble.dev/" />
+  <meta property="og:image" content="https://eggscramble.dev/social-banner.png" />
   <meta property="og:type" content="website" />
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
-  <header class="topbar">
-    <div class="topbar-inner">
-      <div class="brand">
-        <img src="/favicon.svg" alt="EggScramble Logo" />
-        <div class="brand-title">
-          <strong>EggScramble <span class="brand-domain">eggscramble.dev</span></strong>
-          <span class="brand-sub">Pelican (PLCN_v1/v2/v3) &amp; Pterodactyl v1/v2 (PTDL_v2) Converter</span>
+  <!-- Full-window drag overlay -->
+  <div id="dropOverlay" class="drop-overlay" aria-hidden="true">
+    <div class="drop-overlay-card">
+      <img src="/logo.png" alt="" class="drop-overlay-logo" />
+      <h2>Drop Egg file(s) to convert</h2>
+      <p>Supports Pelican (.yaml / .yml / .json) and Pterodactyl v1 &amp; v2 (.json)</p>
+    </div>
+  </div>
+
+  <!-- Top Navigation -->
+  <header class="nav">
+    <div class="nav-inner">
+      <a href="/" class="brand" id="brandHome">
+        <img src="/logo.png" alt="EggScramble Logo" class="brand-logo" />
+        <div class="brand-text">
+          <span class="brand-name">EggScramble</span>
+          <span class="brand-tag">eggscramble.dev</span>
         </div>
-      </div>
-      <div class="topbar-actions">
-        <span class="privacy-pill">100% Client-Side · Zero Uploads</span>
-        <button id="btnTheme" class="btn" type="button" title="Switch Light / Dark theme">🌙 Dark</button>
+      </a>
+
+      <div class="nav-right">
+        <span class="badge-local" title="All conversions happen locally inside your browser">
+          <span class="dot"></span>
+          100% Local · No Uploads
+        </span>
+        <a href="https://github.com/gOOvER/scramble-egg-converter" target="_blank" rel="noopener noreferrer" class="icon-btn" title="Source Code on GitHub (AGPL-3.0)" aria-label="GitHub">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.57.1.78-.25.78-.55 0-.27-.01-1.17-.02-2.12-3.2.7-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.1 11.1 0 0 1 5.79 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.42-2.69 5.39-5.26 5.68.41.36.78 1.06.78 2.14 0 1.55-.01 2.8-.01 3.18 0 .31.21.66.79.55A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg>
+        </a>
+        <button id="btnTheme" class="icon-btn" type="button" title="Toggle Light / Dark theme" aria-label="Toggle theme">
+          <span id="themeIcon">🌙</span>
+        </button>
       </div>
     </div>
   </header>
 
-  <main class="container">
-    <section class="controls" aria-label="Conversion controls">
-      <div class="control-group">
-        <label class="file-trigger" for="fileInput">Open Egg File(s)</label>
-        <input id="fileInput" type="file" accept=".json,.yaml,.yml" multiple />
-        <button id="btnClear" class="btn btn-ghost" type="button">Clear</button>
+  <input id="fileInput" type="file" accept=".json,.yaml,.yml" multiple />
+
+  <!-- STATE 1: Clean Hero Dropzone (shown when no egg is loaded) -->
+  <main id="heroView" class="hero">
+    <div class="hero-header">
+      <img src="/logo.png" alt="EggScramble" class="hero-logo" />
+      <h1>Convert Pelican &amp; Pterodactyl Eggs<br /><span>in one drop.</span></h1>
+      <p>Automatic format detection, instant conversion between <strong>Pelican PLCN_v3</strong> and <strong>Pterodactyl v1 / v2 (PTDL_v2)</strong>, live diff inspection, and strict schema validation — 100% in your browser.</p>
+    </div>
+
+    <div id="heroDropzone" class="dropzone" role="button" tabindex="0" aria-label="Drop egg files or click to browse">
+      <div class="dropzone-icon">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+      </div>
+      <div class="dropzone-title">Drop your <code>.json</code>, <code>.yaml</code> or <code>.yml</code> Egg here</div>
+      <div class="dropzone-sub">or press <kbd>Ctrl</kbd> + <kbd>V</kbd> anywhere to paste directly</div>
+      <div class="dropzone-actions">
+        <button id="btnHeroUpload" class="btn btn-primary" type="button">Choose Egg File(s)</button>
+        <button id="btnHeroPaste" class="btn btn-secondary" type="button">Open Empty Editor</button>
+      </div>
+    </div>
+
+    <div class="feature-grid">
+      <div class="feature-card">
+        <div class="feature-badge amber">Pelican Panel</div>
+        <h3>PLCN_v1 / v2 → PLCN_v3</h3>
+        <p>Upgrades <code>config.files</code> paths, converts variable rules to arrays, migrates legacy <code>images</code>, and preserves bash scripts cleanly.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-badge cyan">Pterodactyl v1 &amp; v2</div>
+        <h3>Strict PTDL_v2 Export</h3>
+        <p>Supports Pterodactyl v2 native <code>tags</code>, strict <code>EggImportData</code> types, reverse path mapping, and legacy v1 mode.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-badge emerald">Zero Guesswork</div>
+        <h3>Auto-Detect &amp; Live Diff</h3>
+        <p>Detects your source schema instantly, highlights every changed line, and flags compatibility issues before you import.</p>
+      </div>
+    </div>
+  </main>
+
+  <!-- STATE 2: Active Studio Workbench -->
+  <main id="studioView" class="studio hidden">
+    <!-- Top Workbench Bar -->
+    <section class="workbench-bar">
+      <div class="wb-left">
+        <button id="btnStudioUpload" class="btn btn-secondary" type="button">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          Open File(s)
+        </button>
+        <button id="btnClear" class="btn btn-ghost" type="button">Reset</button>
       </div>
 
-      <div class="control-group">
+      <div class="wb-center">
         <div class="segmented" role="radiogroup" aria-label="Target format">
-          <button class="seg-btn active" data-target="pelican-v3" type="button">Pelican PLCN_v3 (.yaml)</button>
-          <button class="seg-btn" data-target="ptero-v2" type="button">Pterodactyl v2 (.json)</button>
-          <button class="seg-btn" data-target="ptero-v1" type="button">Pterodactyl v1 (.json)</button>
+          <button class="seg-btn" data-target="pelican-v3" type="button">Pelican PLCN_v3</button>
+          <button class="seg-btn" data-target="ptero-v2" type="button">Pterodactyl v2</button>
+          <button class="seg-btn" data-target="ptero-v1" type="button">Pterodactyl v1</button>
         </div>
       </div>
 
-      <div class="control-group">
+      <div class="wb-right">
         <div class="segmented" role="radiogroup" aria-label="View mode">
-          <button class="seg-btn view-btn active" data-view="split" type="button">Side-by-Side</button>
-          <button class="seg-btn view-btn" data-view="diff" type="button">Changes / Diff</button>
+          <button class="seg-btn view-btn active" data-view="split" type="button">Split</button>
+          <button class="seg-btn view-btn" data-view="diff" type="button">Diff</button>
+          <button class="seg-btn view-btn" data-view="output" type="button">Output</button>
         </div>
-        <button id="btnCopy" class="btn" type="button" disabled>Copy</button>
+        <button id="btnCopy" class="btn btn-secondary" type="button" disabled>Copy</button>
         <button id="btnDownload" class="btn btn-primary" type="button" disabled>Download</button>
-        <button id="btnDownloadAll" class="btn" type="button" style="display:none;">Download All</button>
+        <button id="btnDownloadAll" class="btn btn-secondary hidden" type="button">Download All</button>
       </div>
     </section>
 
-    <div id="fileTabs" class="file-tabs" aria-label="Loaded files"></div>
+    <!-- Multi-file Tabs -->
+    <div id="fileTabs" class="file-tabs hidden"></div>
 
-    <section id="inspector" class="inspector" aria-live="polite">
-      <div class="inspector-top">
-        <div class="flow-badges">
-          <span class="pill pill-source" id="badgeSource">Detected: —</span>
-          <span>→</span>
-          <span class="pill pill-pelican" id="badgeTarget">Target: —</span>
-          <span class="pill pill-diff" id="badgeDiff">0 changes</span>
+    <!-- Egg Inspector & Transformation Summary -->
+    <section id="inspector" class="inspector hidden" aria-live="polite">
+      <div class="inspector-row">
+        <div class="flow-row">
+          <span id="badgeSource" class="chip chip-neutral">—</span>
+          <svg class="flow-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+          <span id="badgeTarget" class="chip chip-amber">—</span>
+          <span id="badgeDiff" class="chip chip-emerald">0 changes</span>
         </div>
-        <div class="meta-stats" id="metaStats"></div>
+        <div id="metaStats" class="meta-chips"></div>
       </div>
-      <div id="changesBar" class="changes-bar"></div>
-      <div id="warnBox" class="alert alert-warn"></div>
+
+      <div id="changesBar" class="changes-row"></div>
+      <div id="warnBox" class="banner banner-warn hidden"></div>
     </section>
 
-    <div id="errorBox" class="alert alert-error" role="alert"></div>
+    <div id="errorBox" class="banner banner-error hidden" role="alert"></div>
 
+    <!-- Split / Output Workspace -->
     <section id="workspace" class="workspace">
-      <div id="inputPane" class="pane">
-        <div class="pane-header">
-          <div class="pane-title">
-            <span>Input</span>
-            <span style="color:var(--text-muted);font-weight:400;">Paste or Drop .json / .yaml / .yml</span>
+      <div id="inputPane" class="code-card">
+        <div class="code-card-head">
+          <div class="code-card-title">
+            <span class="status-dot source"></span>
+            <span>Source Input</span>
           </div>
-          <span id="inputFileName" class="pane-filename">egg.json</span>
+          <span id="inputFileName" class="filename-pill">egg.json</span>
         </div>
-        <div class="editor-wrap">
+        <div class="code-body">
           <div id="inputGutter" class="gutter" aria-hidden="true">1</div>
-          <textarea id="inputText" class="code" spellcheck="false" placeholder="Drop a Pelican or Pterodactyl egg file here, or paste JSON / YAML — format is detected &amp; converted automatically..."></textarea>
+          <textarea id="inputText" class="code-input" spellcheck="false" placeholder="Paste JSON or YAML egg here..."></textarea>
         </div>
       </div>
 
-      <div class="pane">
-        <div class="pane-header">
-          <div class="pane-title">
+      <div id="outputPane" class="code-card">
+        <div class="code-card-head">
+          <div class="code-card-title">
+            <span class="status-dot output"></span>
             <span>Converted Output</span>
           </div>
-          <span id="outputFileName" class="pane-filename">—</span>
+          <span id="outputFileName" class="filename-pill">—</span>
         </div>
-        <div class="editor-wrap">
+        <div class="code-body">
           <div id="outputGutter" class="gutter" aria-hidden="true">1</div>
-          <textarea id="outputText" class="code" spellcheck="false" readonly placeholder="Converted egg appears here instantly..."></textarea>
+          <pre id="outputCode" class="code-pre" tabindex="0"></pre>
         </div>
       </div>
     </section>
 
-    <section id="diffPane" class="diff-pane" aria-label="Diff view">
-      <div class="pane-header">
-        <div class="pane-title">
+    <!-- Visual Diff View -->
+    <section id="diffPane" class="code-card diff-card hidden">
+      <div class="code-card-head">
+        <div class="code-card-title">
+          <span class="status-dot diff"></span>
           <span>Changes / Diff</span>
-          <span id="diffStats" style="color:var(--text-muted);font-weight:400;"></span>
+          <span id="diffStats" class="diff-stats"></span>
         </div>
-        <span id="diffFileName" class="pane-filename">—</span>
+        <div class="diff-head-right">
+          <label class="toggle-check">
+            <input id="chkOnlyChanges" type="checkbox" checked />
+            <span>Only show changes</span>
+          </label>
+          <span id="diffFileName" class="filename-pill">—</span>
+        </div>
       </div>
       <div id="diffBody" class="diff-body"></div>
     </section>
   </main>
 
-  <footer>
+  <!-- AGPL-3.0 Footer -->
+  <footer class="footer">
     <div class="footer-inner">
-      <div>
+      <div class="footer-left">
         <strong>eggscramble.dev</strong> · Maintained by <a href="https://github.com/gOOvER" target="_blank" rel="noopener noreferrer">gOOvER</a> ·
         Modified fork of <a href="https://github.com/redthirten/scramble-egg-converter" target="_blank" rel="noopener noreferrer">redthirten/scramble-egg-converter</a>
       </div>
